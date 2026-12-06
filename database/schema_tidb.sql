@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     amount BIGINT NOT NULL,
     description VARCHAR(255) NOT NULL,
     notes TEXT NULL,
+    receipt_image MEDIUMTEXT NULL,
     transaction_date DATE NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'posted',
     reversed_by_transaction_id BIGINT UNSIGNED NULL,

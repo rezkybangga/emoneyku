@@ -8,6 +8,10 @@ export async function PUT(request, { params }) {
 
   try {
     const body = await request.json();
+    const receiptPayload = Object.prototype.hasOwnProperty.call(body, 'receipt_image')
+      ? body.receipt_image
+      : undefined;
+
     await updateTransactionAtomic({
       transactionId: Number(params.id),
       userId: user.id,
@@ -18,6 +22,7 @@ export async function PUT(request, { params }) {
       amount: Number(body.amount),
       description: String(body.description || ''),
       notes: body.notes ? String(body.notes) : null,
+      receiptImage: receiptPayload,
       transactionDate: String(body.transaction_date || new Date().toISOString().slice(0, 10)),
     });
 

@@ -12,12 +12,14 @@ import {
   CreditCard,
   Loader2,
   Plus,
+  Receipt,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
 import { MoneyText } from '@/components/MoneyText';
 import { CashflowChart } from '@/components/CashflowChart';
+import { ReceiptPreviewModal } from '@/components/ReceiptPreviewModal';
 import { TransactionFormModal } from '@/components/TransactionFormModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,7 @@ export default function DashboardPage() {
   const [flash, setFlash] = useState({});
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [txDefaultType, setTxDefaultType] = useState('expense');
+  const [previewTx, setPreviewTx] = useState(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -308,6 +311,15 @@ export default function DashboardPage() {
                           <p className={cn('truncate text-sm font-semibold', isReversed && 'line-through')}>
                             {tx.description}
                           </p>
+                          {tx.has_receipt && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewTx(tx)}
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 hover:bg-emerald-100 shrink-0"
+                            >
+                              <Receipt className="h-3 w-3" /> Struk
+                            </button>
+                          )}
                           {isReversed && <Badge variant="warning" className="text-[10px]">Dibatalkan</Badge>}
                         </div>
                         <p className="truncate text-xs text-muted-foreground">
@@ -343,6 +355,14 @@ export default function DashboardPage() {
         onSuccess={async (msg) => {
           setFlash({ success: msg });
           await loadData();
+        }}
+      />
+
+      <ReceiptPreviewModal
+        transaction={previewTx}
+        open={Boolean(previewTx)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPreviewTx(null);
         }}
       />
     </AppLayout>

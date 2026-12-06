@@ -60,6 +60,16 @@ export async function ensureExtendedSchema(pool) {
       await pool.execute("ALTER TABLE users ADD COLUMN role VARCHAR(50) NOT NULL DEFAULT 'user' AFTER address");
     }
 
+    const [txCols] = await pool.execute(
+      `SELECT COLUMN_NAME
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'transactions'`
+    );
+    const existingTxCols = new Set(txCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
+    if (!existingTxCols.has('receipt_image')) {
+      await pool.execute('ALTER TABLE transactions ADD COLUMN receipt_image MEDIUMTEXT NULL AFTER notes');
+    }
+
     for (const [slug, name, description, isSystem] of DEFAULT_ROLES) {
       await pool.execute(
         `INSERT IGNORE INTO roles (slug, name, description, is_system, created_at, updated_at)

@@ -1,7 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Loader2 } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Camera,
+  Loader2,
+  Trash2,
+} from 'lucide-react';
+import { compressReceiptImage } from '@/lib/image';
 import { cn, formatIDR } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,12 +52,22 @@ export function TransactionFormModal({
   const [notes, setNotes] = useState('');
   const [transactionDate, setTransactionDate] = useState(today);
   const [idempotencyKey, setIdempotencyKey] = useState('');
+
+  const [receiptPreview, setReceiptPreview] = useState(null);
+  const [receiptSizeKB, setReceiptSizeKB] = useState(null);
+  const [receiptModified, setReceiptModified] = useState(false);
+  const [loadingReceipt, setLoadingReceipt] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setErrorMsg('');
+    setReceiptPreview(null);
+    setReceiptSizeKB(null);
+    setReceiptModified(false);
+    setLoadingReceipt(false);
 
     if (editingTransaction) {
       const txType = editingTransaction.type || 'expense';
@@ -62,6 +80,18 @@ export function TransactionFormModal({
       setNotes(editingTransaction.notes || '');
       setTransactionDate(editingTransaction.transaction_date || today);
       setIdempotencyKey('');
+
+      if (editingTransaction.has_receipt) {
+        setLoadingReceipt(true);
+        fetch(`/api/transactions/${editingTransaction.id}/receipt`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => {
+            if (json?.receipt_image) {
+              setReceiptPreview(json.receipt_image);
+            }
+          })
+          .finally(() => setLoadingReceipt(false));
+      }
       return;
     }
 
@@ -93,6 +123,31 @@ export function TransactionFormModal({
     setCategoryId(nextType === 'transfer' ? '' : matching ? String(matching.id) : '');
   };
 
+  const handleReceiptSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMsg('');
+
+    try {
+      const result = await compressReceiptImage(file);
+      if (result) {
+        setReceiptPreview(result.dataUrl);
+        setReceiptSizeKB(result.sizeKB);
+        setReceiptModified(true);
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Gagal memproses foto struk.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveReceipt = () => {
+    setReceiptPreview(null);
+    setReceiptSizeKB(null);
+    setReceiptModified(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -103,20 +158,28 @@ export function TransactionFormModal({
       const url = isEdit ? `/api/transactions/${editingTransaction.id}` : '/api/transactions';
       const method = isEdit ? 'PUT' : 'POST';
 
+      const bodyPayload = {
+        type,
+        account_id: Number(accountId),
+        to_account_id: type === 'transfer' ? Number(toAccountId) : null,
+        category_id: type === 'transfer' ? null : Number(categoryId),
+        amount: Number(amount),
+        description,
+        notes,
+        transaction_date: transactionDate,
+      };
+
+      if (!isEdit) {
+        bodyPayload.idempotency_key = idempotencyKey;
+        bodyPayload.receipt_image = receiptPreview;
+      } else if (receiptModified) {
+        bodyPayload.receipt_image = receiptPreview;
+      }
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type,
-          account_id: Number(accountId),
-          to_account_id: type === 'transfer' ? Number(toAccountId) : null,
-          category_id: type === 'transfer' ? null : Number(categoryId),
-          amount: Number(amount),
-          description,
-          notes,
-          transaction_date: transactionDate,
-          ...(isEdit ? {} : { idempotency_key: idempotencyKey }),
-        }),
+        body: JSON.stringify(bodyPayload),
       });
 
       const payload = await res.json();
@@ -136,15 +199,15 @@ export function TransactionFormModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle>
             {editingTransaction ? 'Edit Transaksi Keluar / Masuk' : 'Catat Transaksi Keluar / Masuk'}
           </DialogTitle>
           <DialogDescription>
             {editingTransaction
-              ? 'Perubahan nominal, rekening, atau tipe akan menyesuaikan saldo secara atomik.'
-              : 'Diproses secara atomik dengan TiDB Cloud row-level locking (`SELECT ... FOR UPDATE`).'}
+              ? 'Perubahan nominal, rekening, atau foto struk akan tersimpan secara atomik.'
+              : 'Mendukung pemasukan, pengeluaran, transfer antar rekening, dan upload foto struk.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -294,6 +357,71 @@ export function TransactionFormModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
+          </div>
+
+          {/* Upload Foto Struk */}
+          <div className="space-y-2">
+            <Label>Foto Struk / Bukti Transfer (Opsional)</Label>
+            {loadingReceipt ? (
+              <div className="flex items-center gap-2 rounded-xl border border-dashed p-4 text-xs text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                <span>Memuat foto struk tersimpan...</span>
+              </div>
+            ) : receiptPreview ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl border bg-slate-50 p-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={receiptPreview}
+                    alt="Pratinjau foto struk"
+                    className="h-14 w-14 shrink-0 rounded-lg border object-cover bg-white"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-800 truncate">Foto struk terlampir</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {receiptSizeKB ? `Terkompresi (${receiptSizeKB} KB)` : 'Siap disimpan ke TiDB'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <label className="cursor-pointer rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100">
+                    Ganti
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={handleReceiptSelect}
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-rose-600 hover:bg-rose-50"
+                    onClick={handleRemoveReceipt}
+                    title="Hapus foto struk"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-4 text-center transition-colors hover:border-emerald-400 hover:bg-emerald-50/40">
+                <Camera className="h-5 w-5 text-emerald-600" />
+                <span className="text-xs font-medium text-slate-700">
+                  Pilih Foto Struk atau Ambil dari Kamera
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  JPG, PNG, WEBP • Dikompresi otomatis sebelum diunggah
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  className="hidden"
+                  onChange={handleReceiptSelect}
+                />
+              </label>
+            )}
           </div>
 
           <DialogFooter className="pt-2">

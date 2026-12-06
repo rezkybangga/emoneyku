@@ -8,6 +8,28 @@ export class LedgerError extends Error {
   }
 }
 
+function sanitizeReceiptImage(receiptImage) {
+  if (receiptImage === null || receiptImage === undefined || receiptImage === '') {
+    return null;
+  }
+  const str = String(receiptImage).trim();
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str)) {
+    throw new LedgerError(
+      'Format foto struk tidak valid. Gunakan gambar JPG, PNG, atau WEBP.',
+      'VALIDATION_ERROR',
+      400
+    );
+  }
+  if (str.length > 2_600_000) {
+    throw new LedgerError(
+      'Ukuran foto struk terlalu besar setelah kompresi (maks. 2 MB).',
+      'VALIDATION_ERROR',
+      400
+    );
+  }
+  return str;
+}
+
 async function lockAccount(conn, accountId, userId) {
   const [rows] = await conn.execute(
     'SELECT id, name, balance, is_active FROM accounts WHERE id = ? AND user_id = ? FOR UPDATE',
@@ -76,6 +98,7 @@ export async function recordTransactionAtomic({
   amount,
   description,
   notes = null,
+  receiptImage = null,
   transactionDate,
   idempotencyKey = null,
 }) {
@@ -92,6 +115,8 @@ export async function recordTransactionAtomic({
   if (!['income', 'expense', 'transfer'].includes(type)) {
     throw new LedgerError('Tipe transaksi tidak valid.', 'VALIDATION_ERROR', 400);
   }
+
+  const cleanReceipt = sanitizeReceiptImage(receiptImage);
 
   const cleanIdem = idempotencyKey ? String(idempotencyKey).trim() || null : null;
   const pool = getPool();
@@ -185,8 +210,8 @@ export async function recordTransactionAtomic({
 
     const [txRes] = await conn.execute(
       `INSERT INTO transactions
-        (user_id, account_id, to_account_id, category_id, type, amount, description, notes, transaction_date, status, idempotency_key, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+        (user_id, account_id, to_account_id, category_id, type, amount, description, notes, receipt_image, transaction_date, status, idempotency_key, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
       [
         userId,
         accountId,
@@ -196,6 +221,7 @@ export async function recordTransactionAtomic({
         parsedAmount,
         cleanDesc,
         notes || null,
+        cleanReceipt,
         transactionDate,
         cleanIdem,
       ]
@@ -384,6 +410,7 @@ export async function updateTransactionAtomic({
   amount,
   description,
   notes = null,
+  receiptImage = undefined,
   transactionDate,
 }) {
   const parsedAmount = Number(amount);
@@ -537,10 +564,13 @@ export async function updateTransactionAtomic({
       }
     }
 
+    const nextReceipt =
+      receiptImage === undefined ? orig.receipt_image : sanitizeReceiptImage(receiptImage);
+
     await conn.execute(
       `UPDATE transactions
        SET account_id = ?, to_account_id = ?, category_id = ?, type = ?, amount = ?,
-           description = ?, notes = ?, transaction_date = ?, updated_at = UTC_TIMESTAMP()
+           description = ?, notes = ?, receipt_image = ?, transaction_date = ?, updated_at = UTC_TIMESTAMP()
        WHERE id = ? AND user_id = ?`,
       [
         newAccId,
@@ -550,6 +580,7 @@ export async function updateTransactionAtomic({
         parsedAmount,
         cleanDesc,
         notes || null,
+        nextReceipt,
         transactionDate,
         transactionId,
         userId,

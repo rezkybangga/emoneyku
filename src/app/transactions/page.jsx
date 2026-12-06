@@ -9,12 +9,14 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Receipt,
   RotateCcw,
   Search,
   Trash2,
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
 import { MoneyText } from '@/components/MoneyText';
+import { ReceiptPreviewModal } from '@/components/ReceiptPreviewModal';
 import { TransactionFormModal } from '@/components/TransactionFormModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,6 +42,7 @@ export default function TransactionsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [defaultType, setDefaultType] = useState('expense');
   const [editingTransaction, setEditingTransaction] = useState(null);
+  const [previewTx, setPreviewTx] = useState(null);
 
   const fetchData = useCallback(
     async (nextType = type, nextAcc = accountId, nextSearch = search) => {
@@ -250,11 +253,20 @@ export default function TransactionsPage() {
                         />
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant={isIncome ? 'success' : isTransfer ? 'secondary' : 'destructive'}>
                             {TX_TYPE_LABELS[tx.type] || tx.type}
                           </Badge>
                           {tx.category_name && <Badge variant="outline">{tx.category_name}</Badge>}
+                          {tx.has_receipt && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewTx(tx)}
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+                            >
+                              <Receipt className="h-3 w-3" /> Struk
+                            </button>
+                          )}
                           {isReversed && <Badge variant="warning">Dibatalkan</Badge>}
                         </div>
                         <div className="flex items-center gap-1">
@@ -345,6 +357,15 @@ export default function TransactionsPage() {
                                 {TX_TYPE_LABELS[tx.type] || tx.type}
                               </Badge>
                               {tx.category_name && <Badge variant="outline">{tx.category_name}</Badge>}
+                              {tx.has_receipt && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewTx(tx)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                                >
+                                  <Receipt className="h-3 w-3" /> Struk
+                                </button>
+                              )}
                               {isReversed && <Badge variant="warning">Dibatalkan</Badge>}
                             </div>
                           </TableCell>
@@ -413,6 +434,14 @@ export default function TransactionsPage() {
         onSuccess={async (msg) => {
           setFlash({ success: msg });
           await fetchData(type, accountId, search);
+        }}
+      />
+
+      <ReceiptPreviewModal
+        transaction={previewTx}
+        open={Boolean(previewTx)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPreviewTx(null);
         }}
       />
     </AppLayout>

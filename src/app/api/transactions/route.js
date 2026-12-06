@@ -2,12 +2,16 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { LedgerError, recordTransactionAtomic } from '@/lib/ledger';
+import { ensureExtendedSchema } from '@/lib/schema';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+
+  const pool = getPool();
+  await ensureExtendedSchema(pool);
 
   const { searchParams } = new URL(request.url);
   const type = searchParams.get('type') || 'all';
@@ -33,10 +37,10 @@ export async function GET(request) {
     params.push(`%${search}%`, `%${search}%`);
   }
 
-  const pool = getPool();
   const [rows] = await pool.execute(
     `SELECT t.id, t.account_id, t.to_account_id, t.category_id, t.type, t.amount,
             t.description, t.notes,
+            CASE WHEN t.receipt_image IS NOT NULL AND t.receipt_image <> '' THEN 1 ELSE 0 END AS has_receipt,
             DATE_FORMAT(t.transaction_date, '%Y-%m-%d') AS transaction_date,
             t.status,
             a.name AS account_name,
@@ -63,7 +67,12 @@ export async function GET(request) {
   );
 
   return NextResponse.json({
-    transactions: rows.map((t) => ({ ...t, id: Number(t.id), amount: Number(t.amount) })),
+    transactions: rows.map((t) => ({
+      ...t,
+      id: Number(t.id),
+      amount: Number(t.amount),
+      has_receipt: Boolean(t.has_receipt),
+    })),
     accounts: accounts.map((a) => ({
       ...a,
       id: Number(a.id),
@@ -89,6 +98,7 @@ export async function POST(request) {
       amount: Number(body.amount),
       description: String(body.description || ''),
       notes: body.notes ? String(body.notes) : null,
+      receiptImage: body.receipt_image || null,
       transactionDate: String(body.transaction_date || new Date().toISOString().slice(0, 10)),
       idempotencyKey: body.idempotency_key || null,
     });

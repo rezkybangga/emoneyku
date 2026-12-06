@@ -32,6 +32,7 @@ export async function GET() {
 
   const [recentTransactions] = await pool.execute(
     `SELECT t.id, t.type, t.amount, t.description, t.notes,
+            CASE WHEN t.receipt_image IS NOT NULL AND t.receipt_image <> '' THEN 1 ELSE 0 END AS has_receipt,
             DATE_FORMAT(t.transaction_date, '%Y-%m-%d') AS transaction_date,
             t.status,
             a.name AS account_name,
@@ -60,7 +61,12 @@ export async function GET() {
     totalBalance,
     accounts: accounts.map((a) => ({ ...a, id: Number(a.id), balance: Number(a.balance), is_active: Boolean(a.is_active) })),
     categories: categories.map((c) => ({ ...c, id: Number(c.id) })),
-    recentTransactions: recentTransactions.map((t) => ({ ...t, id: Number(t.id), amount: Number(t.amount) })),
+    recentTransactions: recentTransactions.map((t) => ({
+      ...t,
+      id: Number(t.id),
+      amount: Number(t.amount),
+      has_receipt: Boolean(t.has_receipt),
+    })),
     cashflowSummary: analytics.summary,
     dailySeries: analytics.dailySeries,
     categoryBreakdown: analytics.categoryBreakdown,

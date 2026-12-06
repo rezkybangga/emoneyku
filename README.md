@@ -9,7 +9,7 @@ Aplikasi manajemen keuangan pribadi/bisnis berbasis **Next.js (App Router)**, **
    - **Desktop / Laptop (`lg+`)**: Sidebar kiri tetap yang dapat diciutkan/diperluas (*collapsible*).
    - **Tablet & HP (`< lg`)**: Header bar dengan tombol menu drawer (*Shadcn Sheet*) + bottom quick-nav mobile.
 3. **Atur Arus Kas (`/cashflow`)** — Filter rentang tanggal & rekening, ringkasan Pemasukan, Pengeluaran, Arus Kas Bersih, Rasio Tabungan, Grafik Arus Kas Harian, dan rincian proporsi per kategori.
-4. **Catat Keluar Masuk (`/transactions`)** — Pemasukan (`income`), Pengeluaran (`expense`), dan Transfer antar rekening (`transfer`) yang dieksekusi secara atomik di TiDB Cloud dengan `BEGIN` + `SELECT ... FOR UPDATE`, lengkap dengan aksi **Edit**, **Hapus**, dan **Batalkan/Reversal** yang menyesuaikan saldo otomatis.
+4. **Catat Keluar Masuk (`/transactions`)** — Pemasukan (`income`), Pengeluaran (`expense`), dan Transfer antar rekening (`transfer`) yang dieksekusi secara atomik di TiDB Cloud dengan `BEGIN` + `SELECT ... FOR UPDATE`, lengkap dengan **upload foto struk/bukti** (kompresi otomatis + pratinjau/unduh), serta aksi **Edit**, **Hapus**, dan **Batalkan/Reversal** yang menyesuaikan saldo otomatis.
 5. **Saldo & Masukkan Rekening (`/accounts`)** — Tambah rekening Bank, E-Wallet, Tunai, Kartu, atau Investasi beserta saldo awal.
 6. **Kategori (`/categories`)** — Kelola kategori Pemasukan & Pengeluaran secara terpisah.
 7. **Manajemen User & Role (`/users`)** — Khusus admin: tambah/edit/hapus pengguna lengkap dengan **Role**, **No. Telp / WhatsApp**, dan **Alamat**, serta membuat **Role user baru**.
