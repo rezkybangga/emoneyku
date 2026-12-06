@@ -1,0 +1,55 @@
+services:
+  - type: keyvalue
+    name: emoneyku-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: emoneyku
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: emoneyku
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_URL
+        value: https://emoneyku.onrender.com
+      - key: OCTANE_SERVER
+        value: frankenphp
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_DATABASE
+        value: emoneyku
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: CACHE_STORE
+        value: redis
+      - key: SESSION_DRIVER
+        value: redis
+      - key: QUEUE_CONNECTION
+        value: redis
+      - key: REDIS_CLIENT
+        value: predis
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: emoneyku-redis
+          property: connectionString
+      - key: LEDGER_ENGINE_URL
+        value: http://127.0.0.1:8081
+      - key: LEDGER_INTERNAL_SECRET
+        generateValue: true

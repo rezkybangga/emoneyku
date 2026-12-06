@@ -1,0 +1,55 @@
+# Combined Dockerfile untuk Render Free Tier (menjalankan Rust Ledger Engine + Laravel Octane FrankenPHP dalam 1 container)
+FROM rust:1.83-bookworm AS rust-builder
+
+WORKDIR /ledger
+COPY ledger-engine/Cargo.toml ./
+RUN mkdir src && echo "fn main() {}" > src/main.rs
+RUN cargo build --release || true
+RUN rm -rf src
+COPY ledger-engine/src ./src
+RUN touch src/main.rs && cargo build --release
+
+FROM node:20-alpine AS frontend-builder
+
+WORKDIR /frontend
+COPY backend/package.json ./
+RUN npm install
+COPY backend/vite.config.js backend/tailwind.config.js backend/postcss.config.js ./
+COPY backend/resources ./resources
+RUN npm run build
+
+FROM dunglas/frankenphp:1-php8.3-bookworm
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && install-php-extensions \
+    pdo_mysql \
+    pcntl \
+    opcache \
+    zip \
+    bcmath \
+    intl
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+
+COPY backend/composer.json ./
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+
+COPY backend/ .
+COPY --from=frontend-builder /frontend/public/build ./public/build
+COPY --from=rust-builder /ledger/target/release/emoneyku-ledger-engine /usr/local/bin/emoneyku-ledger-engine
+COPY render-entrypoint.sh /usr/local/bin/render-entrypoint.sh
+
+RUN composer dump-autoload --optimize \
+    && sed -i 's/\r$//' /usr/local/bin/render-entrypoint.sh /app/docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/render-entrypoint.sh /app/docker-entrypoint.sh \
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+EXPOSE 10000
+
+ENTRYPOINT ["/usr/local/bin/render-entrypoint.sh"]
