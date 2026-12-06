@@ -14,6 +14,7 @@ Aplikasi manajemen keuangan pribadi/bisnis berbasis **Next.js (App Router)**, **
 6. **Kategori (`/categories`)** — Kelola kategori Pemasukan & Pengeluaran secara terpisah.
 7. **Manajemen User & Role (`/users`)** — Khusus admin: tambah/edit/hapus pengguna lengkap dengan **Role**, **No. Telp / WhatsApp**, dan **Alamat**, serta membuat **Role user baru**.
 8. **Pengaturan Aplikasi & Login (`/settings`)** — Khusus admin: atur **Nama Aplikasi** (tampil di laman login & setelah login), subjudul, teks form login, footer, serta toggle registrasi & login demo.
+9. **Dukungan PWA (Android HP/Tablet & iPhone/iPad)** — Dapat diinstal ke layar utama (*Add to Home Screen* / *Install App*) dalam mode *standalone*, lengkap dengan ikon `192x192`, `512x512` (*maskable*), `apple-touch-icon` `180x180`, Service Worker (`public/sw.js`), halaman offline, dan *safe-area* iOS.
 
 ---
 

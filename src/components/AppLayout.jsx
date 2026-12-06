@@ -69,7 +69,7 @@ export default function AppLayout({
       </aside>
 
       {/* Main Content Shell */}
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-white/95 px-4 backdrop-blur sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -152,7 +152,7 @@ export default function AppLayout({
       {/* Mobile & Tablet Bottom Quick Nav (< lg) */}
       <nav
         aria-label="Navigasi cepat mobile"
-        className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t bg-white/95 px-2 py-1.5 backdrop-blur lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t bg-white/95 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
       >
         {NAV_ITEMS.slice(0, 2).map((item) => {
           const Icon = item.icon;
