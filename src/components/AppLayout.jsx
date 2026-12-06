@@ -6,7 +6,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   AlertCircle,
   CheckCircle2,
+  Cpu,
   Crown,
+  HardDrive,
   Menu,
   Plus,
   RotateCcw,
@@ -39,6 +41,9 @@ export default function AppLayout({
   );
   const [targetUser, setTargetUser] = useState(initialTargetUser);
   const [isActingAs, setIsActingAs] = useState(initialIsActingAs);
+  const [metrics, setMetrics] = useState(null);
+
+  const isAdminOrAbove = user?.role === 'admin' || user?.role === 'superadmin';
 
   useEffect(() => {
     setMobileOpen(false);
@@ -65,6 +70,30 @@ export default function AppLayout({
       })
       .catch(() => {});
   }, [initialSettings, pathname]);
+
+  useEffect(() => {
+    if (!isAdminOrAbove) {
+      setMetrics(null);
+      return;
+    }
+
+    let cancelled = false;
+    const loadMetrics = () => {
+      fetch('/api/system/metrics', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (!cancelled && json) setMetrics(json);
+        })
+        .catch(() => {});
+    };
+
+    loadMetrics();
+    const timer = setInterval(loadMetrics, 20000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [isAdminOrAbove]);
 
   useEffect(() => {
     const appName = settings?.app_name || 'emoneyku';
@@ -146,7 +175,30 @@ export default function AppLayout({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden md:flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+            {isAdminOrAbove && metrics && (
+              <div
+                className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 tabular-nums"
+                title={`RAM: ${metrics.memory?.used_mb}/${metrics.memory?.total_mb} MB (${metrics.memory?.percent}%) • TiDB Tables: ${metrics.storage?.tables}`}
+              >
+                <span className="inline-flex items-center gap-1">
+                  <Cpu className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>CPU {metrics.cpu?.percent ?? 0}%</span>
+                </span>
+                <span className="h-3 w-[1px] bg-slate-300" />
+                <span className="inline-flex items-center gap-1">
+                  <HardDrive className="h-3.5 w-3.5 text-sky-600" />
+                  <span>
+                    Storage{' '}
+                    {metrics.storage?.used_mb >= 1024
+                      ? `${(metrics.storage.used_mb / 1024).toFixed(2)} GB`
+                      : `${metrics.storage?.used_mb ?? 0} MB`}{' '}
+                    ({metrics.storage?.percent ?? 0}%)
+                  </span>
+                </span>
+              </div>
+            )}
+
+            <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>{settings?.app_name || 'emoneyku'}</span>
             </div>
@@ -162,6 +214,22 @@ export default function AppLayout({
             )}
           </div>
         </header>
+
+        {isAdminOrAbove && metrics && (
+          <div className="flex sm:hidden items-center justify-between gap-2 border-b bg-slate-50 px-4 py-1.5 text-[11px] font-medium text-slate-700 tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <Cpu className="h-3.5 w-3.5 text-emerald-600" />
+              <span>CPU: {metrics.cpu?.percent ?? 0}%</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <HardDrive className="h-3.5 w-3.5 text-sky-600" />
+              <span>
+                Storage: {metrics.storage?.used_mb ?? 0} MB / {(metrics.storage?.limit_mb / 1024).toFixed(0)} GB (
+                {metrics.storage?.percent ?? 0}%)
+              </span>
+            </span>
+          </div>
+        )}
 
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6">
           {user?.role === 'superadmin' && isActingAs && targetUser && (
