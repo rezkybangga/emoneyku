@@ -1,83 +1,51 @@
-# emoneyku — Aplikasi Manajemen Keuangan & Arus Kas
+# emoneyku — Aplikasi Manajemen Keuangan & Arus Kas (Vercel + TiDB Cloud)
 
-Aplikasi manajemen keuangan pribadi/bisnis berbasis **Laravel 11 + Octane (FrankenPHP)**, **Rust Ledger Engine (Axum + SQLx)**, **TiDB Cloud (MySQL-compatible + Pessimistic Row Locking)**, **Redis**, dan **Inertia.js + React + Tailwind CSS (Shadcn UI)** dengan tipografi **Inter** (`tabular-nums` aktif pada seluruh nominal saldo).
-
-## Arsitektur Sistem
-
-```
-Browser (Inertia React + Shadcn UI + Inter tabular-nums)
-   │
-   ▼
-Laravel 11 + Octane (FrankenPHP) ──► Redis (Session, Cache, Queue Worker)
-   │                                  ▲
-   ├── Read / Analytics / Auth ───────┴──► TiDB Cloud (TLS Port 4000)
-   │                                          ▲
-   └── Mutasi Saldo (HTTP + X-Ledger-Secret)  │
-         │                                    │
-         ▼                                    │
-   Rust Ledger Engine (Axum + SQLx MySQL) ────┘
-     • BEGIN TRANSACTION (Pessimistic Mode)
-     • SELECT ... FOR UPDATE (ordered lock pada transfer)
-     • Validasi saldo >= nominal (anti saldo minus saat transaksi bersamaan)
-     • Catat `transactions` + double-entry `ledger_entries`
-     • Idempotency key & Reversal atomik
-     • COMMIT
-```
+Aplikasi manajemen keuangan pribadi/bisnis berbasis **Next.js (App Router)**, **React**, **Tailwind CSS + Shadcn UI**, **TiDB Cloud**, dan tipografi **Inter** (`tabular-nums` aktif pada seluruh nominal saldo).
 
 ## Fitur Utama
 
-1. **Autentikasi (Login & Register)** — Sesi aman berbasis Redis (`demo@emoneyku.id` / `password123` tersedia dari seeder).
+1. **Login & Register (`/login`, `/register`)** — Sesi aman JWT HTTP-only cookie + tombol **Coba Akun Demo Langsung** (`demo@emoneyku.id` / `password123`).
 2. **Sidebar & Navigasi Responsif** —
    - **Desktop / Laptop (`lg+`)**: Sidebar kiri tetap yang dapat diciutkan/diperluas (*collapsible*).
    - **Tablet & HP (`< lg`)**: Header bar dengan tombol menu drawer (*Shadcn Sheet*) + bottom quick-nav mobile.
 3. **Atur Arus Kas (`/cashflow`)** — Filter rentang tanggal & rekening, ringkasan Pemasukan, Pengeluaran, Arus Kas Bersih, Rasio Tabungan, Grafik Arus Kas Harian, dan rincian proporsi per kategori.
-4. **Catat Keluar Masuk (`/transactions`)** — Pemasukan (`income`), Pengeluaran (`expense`), dan Transfer antar rekening (`transfer`) yang dieksekusi oleh Rust Ledger Engine, plus fitur pembatalan/reversal transaksi atomik.
-5. **Saldo & Masukkan Rekening (`/accounts`)** — Tambah rekening Bank, E-Wallet, Tunai, Kartu, atau Investasi dengan saldo awal dan pantau saldo real-time.
+4. **Catat Keluar Masuk (`/transactions`)** — Pemasukan (`income`), Pengeluaran (`expense`), dan Transfer antar rekening (`transfer`) yang dieksekusi secara atomik di TiDB Cloud dengan `BEGIN` + `SELECT ... FOR UPDATE` (*pessimistic row-level locking*, urutan ID menaik pada transfer untuk anti-deadlock, *idempotency key*, dan *reversal* atomik).
+5. **Saldo & Masukkan Rekening (`/accounts`)** — Tambah rekening Bank, E-Wallet, Tunai, Kartu, atau Investasi beserta saldo awal.
 6. **Kategori (`/categories`)** — Kelola kategori Pemasukan & Pengeluaran secara terpisah.
+
+---
 
 ## Langkah 1: Unggah Schema Database ke TiDB Cloud
 
-1. Masuk ke **TiDB Cloud Console** → pilih cluster Anda → buka **SQL Editor** (atau **Import**).
-2. Unggah atau tempel isi file [`database/schema_tidb.sql`](database/schema_tidb.sql) lalu jalankan.
-3. Catat detail koneksi TiDB Cloud Anda (*Host*, *Port 4000*, *User*, *Password*).
+Jika belum dilakukan:
+1. Buka **TiDB Cloud Console** → pilih cluster Anda → klik **SQL Editor**.
+2. Salin & jalankan seluruh isi [`database/schema_tidb.sql`](database/schema_tidb.sql).
 
-## Langkah 2: Menjalankan dengan Docker Compose
+---
 
-1. Salin environment lalu isi kredensial TiDB Cloud Anda:
-   ```bash
-   cp .env.example .env
-   ```
-2. Jalankan seluruh layanan (Redis 7, Rust Ledger Engine, Laravel Octane FrankenPHP, dan Redis Queue Worker):
-   ```bash
-   docker compose up --build -d
-   ```
-3. Aplikasi dapat diakses di `http://localhost:8000`.
-   - Akun demo seeder: `demo@emoneyku.id` / `password123`
+## Langkah 2: Deploy ke Vercel (Gratis, Tanpa Kartu Kredit)
 
-## Menjalankan Secara Lokal (Tanpa Docker)
+1. Push kode ke GitHub (`rezkybangga/emoneyku`).
+2. Buka **[vercel.com](https://vercel.com)** → **Add New... → Project** → pilih repo **`emoneyku`**.
+3. Pastikan **Framework Preset** = **Next.js** dan **Root Directory** = `./` (biarkan default).
+4. Buka bagian **Environment Variables**, lalu tambahkan:
+   - `DB_HOST` = *(host TiDB Cloud Anda, mis. `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`)*
+   - `DB_PORT` = `4000`
+   - `DB_DATABASE` = `emoneyku`
+   - `DB_USERNAME` = *(username TiDB Cloud Anda)*
+   - `DB_PASSWORD` = *(password TiDB Cloud Anda)*
+   - `TIDB_SSL` = `true`
+   - `JWT_SECRET` = *(string acak minimal 32 karakter)*
+5. Klik **Deploy**. Setelah selesai, buka URL Vercel Anda dan klik **Coba Akun Demo Langsung** atau **Daftar sekarang**!
 
-Pastikan sudah terpasang: **PHP 8.2/8.3**, **Composer**, **Rust & Cargo**, **Node.js 20+**, dan **Redis**.
+---
 
-1. **Jalankan Rust Ledger Engine**:
-   ```bash
-   cd ledger-engine
-   cp .env.example .env
-   # Isi DATABASE_URL TiDB Cloud (?ssl-mode=REQUIRED) pada .env
-   cargo run --release
-   ```
-2. **Siapkan Laravel 11 + Octane & Frontend**:
-   ```bash
-   cd backend
-   cp .env.example .env
-   # Isi DB_HOST, DB_PORT=4000, DB_DATABASE, DB_USERNAME, DB_PASSWORD, MYSQL_ATTR_SSL_CA
-   composer install
-   php artisan key:generate
-   php artisan migrate --seed
-   npm install
-   npm run build
-   ```
-3. **Jalankan Server & Worker**:
-   ```bash
-   php artisan octane:start --server=frankenphp --host=127.0.0.1 --port=8000
-   php artisan queue:work redis
-   ```
+## Menjalankan Secara Lokal
+
+```bash
+cp .env.example .env.local
+# Isi kredensial TiDB Cloud pada .env.local
+npm install
+npm run dev
+```
+Lalu buka `http://localhost:3000`.

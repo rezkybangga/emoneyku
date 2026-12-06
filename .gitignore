@@ -1,22 +1,19 @@
-# Environment files (jangan commit rahasia ke GitHub)
+# Dependencies & Next.js build
+/node_modules
+/.next
+/out
+/build
+
+# Environment files
 .env
-.env.*
+.env.local
+.env.*.local
 !.env.example
 
-# Dependencies & build outputs
-vendor/
-node_modules/
-target/
-backend/vendor/
-backend/node_modules/
-backend/public/build/
-backend/public/hot
-backend/storage/*.key
-backend/storage/logs/*.log
-ledger-engine/target/
+# Vercel
+.vercel
 
-# OS & Editor
+# Logs & OS
+npm-debug.log*
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/

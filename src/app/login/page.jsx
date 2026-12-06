@@ -1,0 +1,154 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Loader2, Lock, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || 'Gagal masuk.');
+        return;
+      }
+      router.push('/dashboard');
+      router.refresh();
+    } catch {
+      setError('Gagal terhubung ke server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demo: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || 'Gagal masuk akun demo.');
+        return;
+      }
+      router.push('/dashboard');
+      router.refresh();
+    } catch {
+      setError('Gagal terhubung ke server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/40 to-slate-100 flex items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-6">
+        <div className="flex flex-col items-center text-center space-y-2">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
+            <Wallet className="h-6 w-6" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">emoneyku</h1>
+          <p className="text-sm text-muted-foreground">
+            Manajemen arus kas & ledger keuangan presisi tinggi
+          </p>
+        </div>
+
+        <Card className="border-slate-200/80 shadow-lg">
+          <CardHeader>
+            <CardTitle>Masuk ke Akun</CardTitle>
+            <CardDescription>
+              Kelola rekening, kategori, saldo, dan catatan keluar masuk Anda.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {error && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="nama@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Kata Sandi</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+                <span>Masuk</span>
+              </Button>
+            </form>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+              onClick={handleDemoLogin}
+              disabled={loading}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>Coba Akun Demo Langsung</span>
+            </Button>
+
+            <div className="border-t pt-4 text-center text-sm text-muted-foreground">
+              Belum punya akun?{' '}
+              <Link href="/register" className="font-semibold text-emerald-700 hover:underline">
+                Daftar sekarang
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck className="h-4 w-4 text-emerald-600" />
+          <span>TiDB Cloud Row-Level Locking • Next.js Vercel Ready</span>
+        </div>
+      </div>
+    </div>
+  );
+}

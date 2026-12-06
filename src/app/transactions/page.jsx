@@ -1,0 +1,349 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
+import AppLayout from '@/components/AppLayout';
+import { MoneyText } from '@/components/MoneyText';
+import { TransactionFormModal } from '@/components/TransactionFormModal';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TX_TYPE_LABELS, cn, formatDateID } from '@/lib/utils';
+
+export default function TransactionsPage() {
+  const router = useRouter();
+  const [user, setUser] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [flash, setFlash] = useState({});
+
+  const [type, setType] = useState('all');
+  const [accountId, setAccountId] = useState('all');
+  const [search, setSearch] = useState('');
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [defaultType, setDefaultType] = useState('expense');
+
+  const fetchData = useCallback(
+    async (nextType = type, nextAcc = accountId, nextSearch = search) => {
+      setLoading(true);
+      try {
+        const [meRes, txRes] = await Promise.all([
+          fetch('/api/auth/me', { cache: 'no-store' }),
+          fetch(
+            `/api/transactions?type=${encodeURIComponent(nextType)}&account_id=${encodeURIComponent(nextAcc)}&search=${encodeURIComponent(nextSearch)}`,
+            { cache: 'no-store' }
+          ),
+        ]);
+        if (meRes.status === 401 || txRes.status === 401) {
+          router.push('/login');
+          return;
+        }
+        const meJson = await meRes.json();
+        const txJson = await txRes.json();
+        setUser(meJson.user);
+        setTransactions(txJson.transactions || []);
+        setAccounts(txJson.accounts || []);
+        setCategories(txJson.categories || []);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [router]
+  );
+
+  useEffect(() => {
+    fetchData('all', 'all', '');
+  }, []);
+
+  const handleFilter = (e) => {
+    e.preventDefault();
+    fetchData(type, accountId, search);
+  };
+
+  const openModal = (txType) => {
+    setDefaultType(txType);
+    setModalOpen(true);
+  };
+
+  const handleReverse = async (tx) => {
+    if (!window.confirm(`Batalkan (reversal) transaksi "${tx.description}"? Saldo rekening akan dikembalikan.`)) {
+      return;
+    }
+    const res = await fetch(`/api/transactions/${tx.id}/reverse`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) {
+      setFlash({ error: data.message || 'Gagal membatalkan transaksi.' });
+      return;
+    }
+    setFlash({ success: data.message });
+    await fetchData(type, accountId, search);
+  };
+
+  if (loading && !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+      </div>
+    );
+  }
+
+  return (
+    <AppLayout
+      user={user}
+      flash={flash}
+      title="Catat Keluar Masuk"
+      subtitle="Semua mutasi saldo dieksekusi atomik dengan TiDB Cloud row-level locking"
+      actions={
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" className="hidden sm:inline-flex" onClick={() => openModal('income')}>
+            <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
+            <span>Masuk</span>
+          </Button>
+          <Button size="sm" onClick={() => openModal('expense')}>
+            <Plus className="h-4 w-4" />
+            <span>Catat Transaksi</span>
+          </Button>
+        </div>
+      }
+    >
+      <Card>
+        <CardContent className="pt-5 sm:pt-6">
+          <form onSubmit={handleFilter} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Cari keterangan..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger>
+                <SelectValue placeholder="Semua Tipe" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Tipe</SelectItem>
+                <SelectItem value="income">Pemasukan</SelectItem>
+                <SelectItem value="expense">Pengeluaran</SelectItem>
+                <SelectItem value="transfer">Transfer</SelectItem>
+                <SelectItem value="opening_balance">Saldo Awal</SelectItem>
+                <SelectItem value="reversal">Reversal</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={accountId} onValueChange={setAccountId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Semua Rekening" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Rekening</SelectItem>
+                {accounts.map((acc) => (
+                  <SelectItem key={acc.id} value={String(acc.id)}>
+                    {acc.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <div className="flex gap-2">
+              <Button type="submit" variant="secondary" className="flex-1">
+                Filter
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setType('all');
+                  setAccountId('all');
+                  setSearch('');
+                  fetchData('all', 'all', '');
+                }}
+              >
+                Reset
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Riwayat Mutasi Keuangan</CardTitle>
+          <CardDescription>Menampilkan 100 transaksi terbaru yang tercatat di TiDB Cloud</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0 sm:p-6 sm:pt-0">
+          {transactions.length === 0 ? (
+            <div className="m-5 rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+              Belum ada transaksi sesuai filter.
+            </div>
+          ) : (
+            <>
+              <div className="divide-y md:hidden">
+                {transactions.map((tx) => {
+                  const isIncome = tx.type === 'income' || tx.type === 'opening_balance';
+                  const isTransfer = tx.type === 'transfer';
+                  const isReversed = tx.status === 'reversed';
+                  const canReverse = tx.status === 'posted' && tx.type !== 'reversal';
+
+                  return (
+                    <div key={tx.id} className={cn('space-y-2 p-4', isReversed && 'opacity-55')}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className={cn('font-semibold text-sm truncate', isReversed && 'line-through')}>
+                            {tx.description}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatDateID(tx.transaction_date)} • {tx.account_name}
+                            {tx.to_account_name ? ` → ${tx.to_account_name}` : ''}
+                          </p>
+                        </div>
+                        <MoneyText
+                          amount={tx.type === 'expense' ? -tx.amount : tx.amount}
+                          withSign={tx.type !== 'transfer' && tx.type !== 'reversal'}
+                          className={cn(
+                            'text-sm font-bold shrink-0',
+                            isIncome ? 'text-emerald-600' : isTransfer ? 'text-sky-700' : 'text-rose-600'
+                          )}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant={isIncome ? 'success' : isTransfer ? 'secondary' : 'destructive'}>
+                            {TX_TYPE_LABELS[tx.type] || tx.type}
+                          </Badge>
+                          {tx.category_name && <Badge variant="outline">{tx.category_name}</Badge>}
+                          {isReversed && <Badge variant="warning">Dibatalkan</Badge>}
+                        </div>
+                        {canReverse && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-xs text-slate-600"
+                            onClick={() => handleReverse(tx)}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" /> Batalkan
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tanggal</TableHead>
+                      <TableHead>Keterangan</TableHead>
+                      <TableHead>Rekening</TableHead>
+                      <TableHead>Kategori / Tipe</TableHead>
+                      <TableHead className="text-right">Nominal</TableHead>
+                      <TableHead className="text-right">Aksi</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transactions.map((tx) => {
+                      const isIncome = tx.type === 'income' || tx.type === 'opening_balance';
+                      const isTransfer = tx.type === 'transfer';
+                      const isReversed = tx.status === 'reversed';
+                      const canReverse = tx.status === 'posted' && tx.type !== 'reversal';
+
+                      return (
+                        <TableRow key={tx.id} className={cn(isReversed && 'opacity-55')}>
+                          <TableCell className="whitespace-nowrap tabular-nums text-xs text-muted-foreground">
+                            {formatDateID(tx.transaction_date)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2.5">
+                              <div
+                                className={cn(
+                                  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                                  isIncome ? 'bg-emerald-50 text-emerald-600' : isTransfer ? 'bg-sky-50 text-sky-600' : 'bg-rose-50 text-rose-600'
+                                )}
+                              >
+                                {isIncome ? <ArrowDownLeft className="h-4 w-4" /> : isTransfer ? <ArrowLeftRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                              </div>
+                              <div>
+                                <p className={cn('font-medium', isReversed && 'line-through')}>{tx.description}</p>
+                                {tx.notes && <p className="text-xs text-muted-foreground">{tx.notes}</p>}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {tx.account_name || '-'}
+                            {tx.to_account_name ? ` → ${tx.to_account_name}` : ''}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant={isIncome ? 'success' : isTransfer ? 'secondary' : 'destructive'}>
+                                {TX_TYPE_LABELS[tx.type] || tx.type}
+                              </Badge>
+                              {tx.category_name && <Badge variant="outline">{tx.category_name}</Badge>}
+                              {isReversed && <Badge variant="warning">Dibatalkan</Badge>}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <MoneyText
+                              amount={tx.type === 'expense' ? -tx.amount : tx.amount}
+                              withSign={tx.type !== 'transfer' && tx.type !== 'reversal'}
+                              className={cn(
+                                'font-bold',
+                                isIncome ? 'text-emerald-600' : isTransfer ? 'text-sky-700' : 'text-rose-600'
+                              )}
+                            />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {canReverse && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleReverse(tx)}
+                                title="Batalkan transaksi secara atomik"
+                              >
+                                <RotateCcw className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <TransactionFormModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        accounts={accounts}
+        categories={categories}
+        defaultType={defaultType}
+        onSuccess={async (msg) => {
+          setFlash({ success: msg });
+          await fetchData(type, accountId, search);
+        }}
+      />
+    </AppLayout>
+  );
+}
