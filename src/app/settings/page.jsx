@@ -76,7 +76,7 @@ export default function SettingsPage() {
 
   if (loading && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -208,42 +208,42 @@ export default function SettingsPage() {
         </Card>
 
         {/* Live Preview Laman Login */}
-        <Card className="bg-slate-50/70">
+        <Card className="bg-muted/40">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4 text-emerald-600" />
+              <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               Pratinjau Laman Login
             </CardTitle>
             <CardDescription>Tampilan langsung saat pengguna belum masuk</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="rounded-xl border bg-gradient-to-br from-slate-50 via-emerald-50/40 to-slate-100 p-4 space-y-4">
+            <div className="rounded-xl border bg-background p-4 space-y-4">
               <div className="flex flex-col items-center text-center space-y-1">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
                   <Wallet className="h-5 w-5" />
                 </div>
-                <p className="text-lg font-bold text-slate-900">{form.app_name || 'emoneyku'}</p>
+                <p className="text-lg font-bold text-foreground">{form.app_name || 'emoneyku'}</p>
                 <p className="text-xs text-muted-foreground">{form.app_tagline}</p>
               </div>
 
-              <div className="rounded-xl border bg-white p-4 shadow-sm space-y-3">
+              <div className="rounded-xl border bg-card p-4 shadow-sm space-y-3">
                 <div>
                   <p className="text-sm font-semibold">{form.login_title}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{form.login_subtitle}</p>
                 </div>
-                <div className="h-8 rounded-md border bg-slate-50" />
-                <div className="h-8 rounded-md border bg-slate-50" />
+                <div className="h-8 rounded-md border bg-muted/50" />
+                <div className="h-8 rounded-md border bg-muted/50" />
                 <div className="h-8 rounded-md bg-emerald-600 text-white text-xs font-medium flex items-center justify-center">
                   Masuk
                 </div>
                 {form.show_demo_login && (
-                  <div className="h-8 rounded-md border border-emerald-200 text-emerald-700 text-xs font-medium flex items-center justify-center">
+                  <div className="h-8 rounded-md border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center justify-center">
                     Coba Akun Demo Langsung
                   </div>
                 )}
                 {form.allow_registration && (
                   <p className="text-[11px] text-center text-muted-foreground">
-                    Belum punya akun? <span className="text-emerald-700 font-semibold">Daftar sekarang</span>
+                    Belum punya akun? <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Daftar sekarang</span>
                   </p>
                 )}
               </div>

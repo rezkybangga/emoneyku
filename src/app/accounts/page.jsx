@@ -171,7 +171,7 @@ export default function AccountsPage() {
 
   if (loading && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -235,7 +235,7 @@ export default function AccountsPage() {
             return (
               <Card
                 key={acc.id}
-                className={cn('relative overflow-hidden transition-shadow hover:shadow-md', !acc.is_active && 'opacity-65 bg-slate-50')}
+                className={cn('relative overflow-hidden transition-shadow hover:shadow-md', !acc.is_active && 'opacity-65 bg-muted/40')}
               >
                 <div className={cn('h-1.5 w-full', swatch.bg)} />
                 <CardHeader className="pb-3">
@@ -261,7 +261,7 @@ export default function AccountsPage() {
                 <CardContent className="space-y-4">
                   <div>
                     <p className="text-xs text-muted-foreground">Saldo Tersedia</p>
-                    <p className="mt-0.5 text-2xl font-bold text-slate-900">
+                    <p className="mt-0.5 text-2xl font-bold text-foreground">
                       <MoneyText amount={acc.balance} />
                     </p>
                     {acc.account_number && (
@@ -279,7 +279,7 @@ export default function AccountsPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700"
                       onClick={() => handleDelete(acc)}
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Hapus

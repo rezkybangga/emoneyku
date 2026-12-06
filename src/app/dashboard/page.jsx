@@ -60,7 +60,7 @@ export default function DashboardPage() {
 
   if (loading || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -125,11 +125,11 @@ export default function DashboardPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Pemasukan Bulan Ini</CardDescription>
-              <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
+              <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/60 p-2 text-emerald-600 dark:text-emerald-400">
                 <ArrowDownLeft className="h-4 w-4" />
               </div>
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-bold text-emerald-700">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-400">
               <MoneyText amount={cashflowSummary.total_income || 0} />
             </CardTitle>
           </CardHeader>
@@ -142,11 +142,11 @@ export default function DashboardPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Pengeluaran Bulan Ini</CardDescription>
-              <div className="rounded-lg bg-rose-50 p-2 text-rose-600">
+              <div className="rounded-lg bg-rose-50 dark:bg-rose-950/60 p-2 text-rose-600 dark:text-rose-400">
                 <ArrowUpRight className="h-4 w-4" />
               </div>
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-bold text-rose-600">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400">
               <MoneyText amount={cashflowSummary.total_expense || 0} />
             </CardTitle>
           </CardHeader>
@@ -159,11 +159,11 @@ export default function DashboardPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Arus Kas Bersih</CardDescription>
-              <div className="rounded-lg bg-sky-50 p-2 text-sky-600">
+              <div className="rounded-lg bg-sky-50 dark:bg-sky-950/60 p-2 text-sky-600 dark:text-sky-400">
                 <TrendingUp className="h-4 w-4" />
               </div>
             </div>
-            <CardTitle className={cn('text-xl sm:text-2xl font-bold', netCashflow >= 0 ? 'text-slate-900' : 'text-rose-600')}>
+            <CardTitle className={cn('text-xl sm:text-2xl font-bold', netCashflow >= 0 ? 'text-foreground' : 'text-rose-600 dark:text-rose-400')}>
               <MoneyText amount={netCashflow} withSign />
             </CardTitle>
           </CardHeader>
@@ -178,26 +178,26 @@ export default function DashboardPage() {
       <div className="grid grid-cols-3 gap-3">
         <Button
           variant="outline"
-          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-emerald-200 hover:bg-emerald-50"
+          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
           onClick={() => openQuickTx('income')}
         >
-          <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
+          <ArrowDownLeft className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           <span className="text-xs sm:text-sm font-semibold">Catat Pemasukan</span>
         </Button>
         <Button
           variant="outline"
-          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-rose-200 hover:bg-rose-50"
+          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           onClick={() => openQuickTx('expense')}
         >
-          <ArrowUpRight className="h-4 w-4 text-rose-600" />
+          <ArrowUpRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
           <span className="text-xs sm:text-sm font-semibold">Catat Pengeluaran</span>
         </Button>
         <Button
           variant="outline"
-          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-sky-200 hover:bg-sky-50"
+          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-sky-200 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/50"
           onClick={() => openQuickTx('transfer')}
         >
-          <ArrowLeftRight className="h-4 w-4 text-sky-600" />
+          <ArrowLeftRight className="h-4 w-4 text-sky-600 dark:text-sky-400" />
           <span className="text-xs sm:text-sm font-semibold">Transfer Saldo</span>
         </Button>
       </div>
@@ -252,20 +252,20 @@ export default function DashboardPage() {
                     key={acc.id}
                     className={cn(
                       'flex items-center justify-between gap-3 rounded-xl border p-3 transition-colors',
-                      !acc.is_active && 'opacity-55 bg-slate-50'
+                      !acc.is_active && 'opacity-55 bg-muted/40'
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className={cn('h-3 w-3 shrink-0 rounded-full', swatch.dot)} />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">{acc.name}</p>
+                        <p className="truncate text-sm font-semibold text-foreground">{acc.name}</p>
                         <p className="truncate text-xs text-muted-foreground">
                           {ACCOUNT_TYPE_LABELS[acc.type] || acc.type}
                           {acc.institution ? ` • ${acc.institution}` : ''}
                         </p>
                       </div>
                     </div>
-                    <MoneyText amount={acc.balance} className="text-sm font-bold text-slate-900 shrink-0" />
+                    <MoneyText amount={acc.balance} className="text-sm font-bold text-foreground shrink-0" />
                   </div>
                 );
               })
@@ -305,7 +305,11 @@ export default function DashboardPage() {
                       <div
                         className={cn(
                           'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-                          isIncome ? 'bg-emerald-50 text-emerald-600' : isTransfer ? 'bg-sky-50 text-sky-600' : 'bg-rose-50 text-rose-600'
+                          isIncome
+                            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
+                            : isTransfer
+                              ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400'
+                              : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400'
                         )}
                       >
                         {isIncome ? <ArrowDownLeft className="h-4 w-4" /> : isTransfer ? <ArrowLeftRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
@@ -319,7 +323,7 @@ export default function DashboardPage() {
                             <button
                               type="button"
                               onClick={() => setPreviewTx(tx)}
-                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 hover:bg-emerald-100 shrink-0"
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 shrink-0"
                             >
                               <Receipt className="h-3 w-3" /> Struk
                             </button>
@@ -339,7 +343,7 @@ export default function DashboardPage() {
                       withSign={tx.type !== 'transfer' && tx.type !== 'reversal'}
                       className={cn(
                         'text-sm font-bold shrink-0',
-                        isIncome ? 'text-emerald-600' : isTransfer ? 'text-sky-700' : 'text-rose-600'
+                        isIncome ? 'text-emerald-600 dark:text-emerald-400' : isTransfer ? 'text-sky-700 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
                       )}
                     />
                   </div>

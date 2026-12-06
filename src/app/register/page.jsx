@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -66,19 +67,22 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/40 to-slate-100 flex items-center justify-center p-4">
+    <div className="relative min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="fixed right-4 top-4 z-30">
+        <ThemeToggle className="bg-card/80 backdrop-blur" />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
             <Wallet className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{appName}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{appName}</h1>
           <p className="text-sm text-muted-foreground">
             Buat akun baru untuk mulai mencatat arus kas Anda
           </p>
         </div>
 
-        <Card className="border-slate-200/80 shadow-lg">
+        <Card className="border-border shadow-lg">
           <CardHeader>
             <CardTitle>Daftar Akun Baru</CardTitle>
             <CardDescription>

@@ -20,6 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export const NAV_ITEMS = [
   { label: 'Dasbor', href: '/dashboard', icon: LayoutDashboard },
@@ -78,8 +79,8 @@ export function SidebarContent({
               ? 'bg-amber-600 text-white shadow-sm'
               : 'bg-emerald-600 text-white shadow-sm'
             : accentAmber
-              ? 'text-amber-800 bg-amber-50/70 hover:bg-amber-100'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/50 dark:hover:bg-amber-900/60'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
         )}
       >
         <Icon
@@ -88,8 +89,8 @@ export function SidebarContent({
             active
               ? 'text-white'
               : accentAmber
-                ? 'text-amber-600'
-                : 'text-slate-500 group-hover:text-slate-900'
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-slate-500 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white'
           )}
         />
         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -111,10 +112,10 @@ export function SidebarContent({
           </div>
           {!collapsed && (
             <div className="flex flex-col leading-none">
-              <span className="text-base font-bold tracking-tight text-slate-900 truncate max-w-[130px]">
+              <span className="text-base font-bold tracking-tight text-foreground truncate max-w-[130px]">
                 {appName}
               </span>
-              <span className="text-[11px] font-medium text-emerald-700 truncate max-w-[130px]">
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 truncate max-w-[130px]">
                 {appTagline}
               </span>
             </div>
@@ -171,26 +172,28 @@ export function SidebarContent({
 
       <Separator />
 
-      <div className="p-3">
+      <div className="p-3 space-y-2">
         {!collapsed && user && (
-          <div className="mb-2 flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 border">
+          <div className="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5 border">
             <div
               className={cn(
                 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                isSuperadmin ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                isSuperadmin
+                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
+                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
               )}
             >
               {user.name?.slice(0, 2).toUpperCase() || 'EM'}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
+                <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
                 <span
                   className={cn(
                     'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
                     isSuperadmin
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-emerald-100 text-emerald-800'
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
+                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
                   )}
                 >
                   {user.role || 'user'}
@@ -201,18 +204,22 @@ export function SidebarContent({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className={cn(
-            'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50',
-            collapsed && 'justify-center px-2'
-          )}
-          title={collapsed ? 'Keluar' : undefined}
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>Keluar</span>}
-        </button>
+        <div className={cn('flex items-center gap-2', collapsed && 'flex-col')}>
+          <ThemeToggle showLabel={!collapsed} className={collapsed ? 'w-full' : 'flex-1'} />
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className={cn(
+              'flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-transparent hover:border-rose-200 dark:hover:border-rose-900',
+              collapsed ? 'w-full px-2' : 'shrink-0'
+            )}
+            title="Keluar"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Keluar</span>}
+          </button>
+        </div>
       </div>
     </div>
   );

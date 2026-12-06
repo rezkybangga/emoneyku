@@ -55,14 +55,14 @@ export const TX_TYPE_LABELS = {
 };
 
 export const COLOR_SWATCHES = {
-  emerald: { bg: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  teal: { bg: 'bg-teal-500', soft: 'bg-teal-50 text-teal-700 border-teal-200', dot: 'bg-teal-500' },
-  sky: { bg: 'bg-sky-500', soft: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' },
-  indigo: { bg: 'bg-indigo-500', soft: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' },
-  violet: { bg: 'bg-violet-500', soft: 'bg-violet-50 text-violet-700 border-violet-200', dot: 'bg-violet-500' },
-  amber: { bg: 'bg-amber-500', soft: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
-  rose: { bg: 'bg-rose-500', soft: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' },
-  red: { bg: 'bg-red-500', soft: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' },
-  cyan: { bg: 'bg-cyan-500', soft: 'bg-cyan-50 text-cyan-700 border-cyan-200', dot: 'bg-cyan-500' },
-  slate: { bg: 'bg-slate-500', soft: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-500' },
+  emerald: { bg: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800', dot: 'bg-emerald-500' },
+  teal: { bg: 'bg-teal-500', soft: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800', dot: 'bg-teal-500' },
+  sky: { bg: 'bg-sky-500', soft: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800', dot: 'bg-sky-500' },
+  indigo: { bg: 'bg-indigo-500', soft: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800', dot: 'bg-indigo-500' },
+  violet: { bg: 'bg-violet-500', soft: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800', dot: 'bg-violet-500' },
+  amber: { bg: 'bg-amber-500', soft: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800', dot: 'bg-amber-500' },
+  rose: { bg: 'bg-rose-500', soft: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800', dot: 'bg-rose-500' },
+  red: { bg: 'bg-red-500', soft: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800', dot: 'bg-red-500' },
+  cyan: { bg: 'bg-cyan-500', soft: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800', dot: 'bg-cyan-500' },
+  slate: { bg: 'bg-slate-500', soft: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700', dot: 'bg-slate-500' },
 };

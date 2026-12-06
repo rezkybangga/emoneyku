@@ -8,8 +8,8 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: 'bg-background text-foreground',
-        success: 'border-emerald-200 bg-emerald-50/90 text-emerald-900 [&>svg]:text-emerald-600',
-        destructive: 'border-rose-200 bg-rose-50/90 text-rose-900 [&>svg]:text-rose-600',
+        success: 'border-emerald-200 bg-emerald-50/90 text-emerald-900 [&>svg]:text-emerald-600 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200 dark:[&>svg]:text-emerald-400',
+        destructive: 'border-rose-200 bg-rose-50/90 text-rose-900 [&>svg]:text-rose-600 dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-200 dark:[&>svg]:text-rose-400',
       },
     },
     defaultVariants: {

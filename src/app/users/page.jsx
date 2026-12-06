@@ -256,7 +256,7 @@ export default function UsersPage() {
 
   if (loading && !currentUser) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -326,13 +326,13 @@ export default function UsersPage() {
                         {u.role_name}
                       </Badge>
                     </div>
-                    <div className="space-y-1 text-xs text-slate-600">
+                    <div className="space-y-1 text-xs text-muted-foreground">
                       <p className="flex items-center gap-1.5 tabular-nums">
-                        <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                        <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                         <span>{u.phone || '-'}</span>
                       </p>
                       <p className="flex items-start gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400" />
+                        <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted-foreground" />
                         <span>{u.address || '-'}</span>
                       </p>
                     </div>
@@ -343,7 +343,7 @@ export default function UsersPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="border-amber-200 text-amber-800 hover:bg-amber-50"
+                        className="border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50"
                         onClick={() => openResetPassword(u)}
                       >
                         <KeyRound className="h-3.5 w-3.5" /> Reset Sandi
@@ -352,7 +352,7 @@ export default function UsersPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-rose-600 hover:bg-rose-50"
+                          className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
                           onClick={() => handleDeleteUser(u)}
                         >
                           <Trash2 className="h-3.5 w-3.5" /> Hapus
@@ -414,7 +414,7 @@ export default function UsersPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-amber-700 hover:bg-amber-50"
+                              className="text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50"
                               onClick={() => openResetPassword(u)}
                               title="Reset kata sandi user ini"
                             >
@@ -424,7 +424,7 @@ export default function UsersPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700"
                                 onClick={() => handleDeleteUser(u)}
                                 title="Hapus user"
                               >

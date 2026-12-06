@@ -77,13 +77,13 @@ export function PwaManager() {
 
   return (
     <div className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-md lg:bottom-4 lg:left-auto lg:right-4">
-      <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-white/95 p-3.5 shadow-xl backdrop-blur">
+      <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-card/95 p-3.5 shadow-xl backdrop-blur">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
           <Smartphone className="h-5 w-5" />
         </div>
 
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-xs font-bold text-slate-900">Pasang Aplikasi di Perangkat Anda</p>
+          <p className="text-xs font-bold text-foreground">Pasang Aplikasi di Perangkat Anda</p>
 
           {deferredPrompt ? (
             <>
@@ -108,7 +108,7 @@ export function PwaManager() {
         <button
           type="button"
           onClick={handleDismiss}
-          className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           aria-label="Tutup banner install"
         >
           <X className="h-4 w-4" />

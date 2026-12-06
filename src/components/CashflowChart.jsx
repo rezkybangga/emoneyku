@@ -5,7 +5,7 @@ import { formatIDR } from '@/lib/utils';
 export function CashflowChart({ data = [] }) {
   if (!data.length) {
     return (
-      <div className="flex h-56 items-center justify-center rounded-xl border border-dashed bg-slate-50/70 text-sm text-muted-foreground">
+      <div className="flex h-56 items-center justify-center rounded-xl border border-dashed bg-muted/40 text-sm text-muted-foreground">
         Belum ada data arus kas pada periode ini.
       </div>
     );
@@ -50,7 +50,7 @@ export function CashflowChart({ data = [] }) {
                   <p className="text-rose-300">Keluar: {formatIDR(item.expense)}</p>
                 </div>
 
-                <div className="flex h-44 w-full items-end justify-center gap-1 border-b border-slate-200 pb-1">
+                <div className="flex h-44 w-full items-end justify-center gap-1 border-b border-border pb-1">
                   <div
                     className="w-2.5 sm:w-3.5 rounded-t bg-emerald-500/90 transition-all group-hover:bg-emerald-600"
                     style={{ height: `${item.income > 0 ? incHeight : 2}px` }}

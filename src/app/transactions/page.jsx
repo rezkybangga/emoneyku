@@ -123,7 +123,7 @@ export default function TransactionsPage() {
 
   if (loading && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -248,7 +248,7 @@ export default function TransactionsPage() {
                           withSign={tx.type !== 'transfer' && tx.type !== 'reversal'}
                           className={cn(
                             'text-sm font-bold shrink-0',
-                            isIncome ? 'text-emerald-600' : isTransfer ? 'text-sky-700' : 'text-rose-600'
+                            isIncome ? 'text-emerald-600 dark:text-emerald-400' : isTransfer ? 'text-sky-700 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
                           )}
                         />
                       </div>
@@ -262,7 +262,7 @@ export default function TransactionsPage() {
                             <button
                               type="button"
                               onClick={() => setPreviewTx(tx)}
-                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60"
                             >
                               <Receipt className="h-3 w-3" /> Struk
                             </button>
@@ -274,7 +274,7 @@ export default function TransactionsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-xs text-slate-700"
+                              className="h-7 px-2 text-xs text-foreground"
                               onClick={() => openEditModal(tx)}
                             >
                               <Pencil className="h-3.5 w-3.5" /> Edit
@@ -284,7 +284,7 @@ export default function TransactionsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-xs text-amber-700"
+                              className="h-7 px-2 text-xs text-amber-700 dark:text-amber-400"
                               onClick={() => handleReverse(tx)}
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
@@ -293,7 +293,7 @@ export default function TransactionsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs text-rose-600"
+                            className="h-7 px-2 text-xs text-rose-600 dark:text-rose-400"
                             onClick={() => handleDelete(tx)}
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Hapus
@@ -336,7 +336,11 @@ export default function TransactionsPage() {
                               <div
                                 className={cn(
                                   'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                                  isIncome ? 'bg-emerald-50 text-emerald-600' : isTransfer ? 'bg-sky-50 text-sky-600' : 'bg-rose-50 text-rose-600'
+                                  isIncome
+                                    ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
+                                    : isTransfer
+                                      ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400'
+                                      : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400'
                                 )}
                               >
                                 {isIncome ? <ArrowDownLeft className="h-4 w-4" /> : isTransfer ? <ArrowLeftRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
@@ -361,7 +365,7 @@ export default function TransactionsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setPreviewTx(tx)}
-                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60"
                                 >
                                   <Receipt className="h-3 w-3" /> Struk
                                 </button>
@@ -375,7 +379,7 @@ export default function TransactionsPage() {
                               withSign={tx.type !== 'transfer' && tx.type !== 'reversal'}
                               className={cn(
                                 'font-bold',
-                                isIncome ? 'text-emerald-600' : isTransfer ? 'text-sky-700' : 'text-rose-600'
+                                isIncome ? 'text-emerald-600 dark:text-emerald-400' : isTransfer ? 'text-sky-700 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
                               )}
                             />
                           </TableCell>
@@ -397,7 +401,7 @@ export default function TransactionsPage() {
                                   size="sm"
                                   onClick={() => handleReverse(tx)}
                                   title="Batalkan (reversal) transaksi"
-                                  className="text-amber-700 hover:bg-amber-50"
+                                  className="text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50"
                                 >
                                   <RotateCcw className="h-4 w-4" />
                                 </Button>
@@ -407,7 +411,7 @@ export default function TransactionsPage() {
                                 size="sm"
                                 onClick={() => handleDelete(tx)}
                                 title="Hapus transaksi"
-                                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>

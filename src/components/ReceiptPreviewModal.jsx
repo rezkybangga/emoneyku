@@ -66,12 +66,12 @@ export function ReceiptPreviewModal({ transaction, open, onOpenChange }) {
               <span>•</span>
               <span>{formatDateID(transaction.transaction_date)}</span>
               <span>•</span>
-              <MoneyText amount={transaction.amount} className="font-semibold text-slate-900" />
+              <MoneyText amount={transaction.amount} className="font-semibold text-foreground" />
             </DialogDescription>
           )}
         </DialogHeader>
 
-        <div className="flex min-h-[240px] items-center justify-center rounded-xl border bg-slate-50 p-3">
+        <div className="flex min-h-[240px] items-center justify-center rounded-xl border bg-muted/50 p-3">
           {loading ? (
             <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
           ) : error ? (

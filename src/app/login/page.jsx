@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 
 function useTypewriterText(phrases, active = true) {
@@ -155,7 +156,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-screen overflow-hidden bg-background flex items-center justify-center p-4 sm:p-6">
+      <div className="fixed right-4 top-4 z-30">
+        <ThemeToggle className="bg-card/80 backdrop-blur" />
+      </div>
+
       {/* Decorative Fintech Background */}
       <div
         aria-hidden="true"
@@ -163,7 +168,7 @@ export default function LoginPage() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.12]"
         style={{
           backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
           backgroundSize: '24px 24px',
@@ -175,7 +180,7 @@ export default function LoginPage() {
         <div className="flex flex-col items-center text-center space-y-2.5">
           <div className="relative flex items-center justify-center">
             <span className="animate-pulse-ring absolute h-16 w-16 rounded-2xl bg-emerald-400/40" />
-            <div className="animate-logo-float relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-600/25 ring-4 ring-white">
+            <div className="animate-logo-float relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-600/25 ring-4 ring-background">
               <span
                 aria-hidden="true"
                 className="animate-logo-shine pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent"
@@ -185,30 +190,30 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-1">
-            <h1 className="animate-text-gradient bg-gradient-to-r from-slate-900 via-emerald-700 to-slate-900 bg-clip-text text-2xl sm:text-3xl font-extrabold tracking-tight text-transparent">
+            <h1 className="animate-text-gradient bg-gradient-to-r from-slate-900 via-emerald-700 to-slate-900 dark:from-white dark:via-emerald-400 dark:to-white bg-clip-text text-2xl sm:text-3xl font-extrabold tracking-tight text-transparent">
               {settings.app_name}
             </h1>
-            <p className="text-xs sm:text-sm font-medium text-slate-500">
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground">
               {settings.app_tagline}
             </p>
           </div>
         </div>
 
         {/* Pro Login Card */}
-        <Card className="overflow-hidden border-slate-200/90 bg-white/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(15,23,42,0.08)]">
+        <Card className="overflow-hidden border-border bg-card/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(15,23,42,0.08)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
           <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
           <CardHeader className="pb-4">
-            <CardTitle className="text-xl font-bold text-slate-900">
+            <CardTitle className="text-xl font-bold text-foreground">
               {settings.login_title}
             </CardTitle>
-            <CardDescription className="text-slate-500 leading-relaxed">
+            <CardDescription className="text-muted-foreground leading-relaxed">
               {settings.login_subtitle}
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4">
             {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/60 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
                 {error}
               </div>
             )}
@@ -216,14 +221,14 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email / User Field with Animated Moving Text */}
               <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Email / Akun
                 </Label>
                 <div className="relative">
                   <Mail
                     className={cn(
                       'pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors',
-                      emailFocused ? 'text-emerald-600' : 'text-slate-400'
+                      emailFocused ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
                     )}
                   />
                   <Input
@@ -234,13 +239,13 @@ export default function LoginPage() {
                     onFocus={() => setEmailFocused(true)}
                     onBlur={() => setEmailFocused(false)}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="peer h-11 pl-10 pr-4 bg-slate-50/70 border-slate-200 focus:bg-white transition-all"
+                    className="peer h-11 pl-10 pr-4 bg-muted/50 border-border focus:bg-background transition-all"
                     required
                   />
                   {!email && (
                     <div
                       aria-hidden="true"
-                      className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-3 flex items-center overflow-hidden text-sm text-slate-400 select-none transition-opacity"
+                      className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-3 flex items-center overflow-hidden text-sm text-muted-foreground select-none transition-opacity"
                     >
                       <span className="truncate">{animatedEmailText}</span>
                       <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
@@ -251,14 +256,14 @@ export default function LoginPage() {
 
               {/* Password Field with Animated Moving Text + Toggle Visibility */}
               <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Kata Sandi
                 </Label>
                 <div className="relative">
                   <KeyRound
                     className={cn(
                       'pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors',
-                      passwordFocused ? 'text-emerald-600' : 'text-slate-400'
+                      passwordFocused ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
                     )}
                   />
                   <Input
@@ -269,13 +274,13 @@ export default function LoginPage() {
                     onFocus={() => setPasswordFocused(true)}
                     onBlur={() => setPasswordFocused(false)}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="peer h-11 pl-10 pr-10 bg-slate-50/70 border-slate-200 focus:bg-white transition-all"
+                    className="peer h-11 pl-10 pr-10 bg-muted/50 border-border focus:bg-background transition-all"
                     required
                   />
                   {!password && (
                     <div
                       aria-hidden="true"
-                      className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-10 flex items-center overflow-hidden text-sm text-slate-400 select-none transition-opacity"
+                      className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-10 flex items-center overflow-hidden text-sm text-muted-foreground select-none transition-opacity"
                     >
                       <span className="truncate">{animatedPasswordText}</span>
                       <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
@@ -284,7 +289,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                     aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -294,7 +299,7 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
-                className="group h-11 w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md shadow-emerald-600/20 text-sm font-semibold transition-all"
+                className="group h-11 w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md shadow-emerald-600/20 text-sm font-semibold text-white transition-all"
                 disabled={loading}
               >
                 {loading ? (
@@ -314,7 +319,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs h-9"
+                  className="border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-xs h-9"
                   onClick={() => handleDemoLogin('admin')}
                   disabled={loading}
                 >
@@ -324,7 +329,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-amber-200 text-amber-800 hover:bg-amber-50 text-xs h-9"
+                  className="border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/60 text-xs h-9"
                   onClick={() => handleDemoLogin('superadmin')}
                   disabled={loading}
                 >
@@ -337,7 +342,7 @@ export default function LoginPage() {
             {settings.allow_registration && (
               <div className="border-t pt-4 text-center text-sm text-muted-foreground">
                 Belum punya akun?{' '}
-                <Link href="/register" className="font-semibold text-emerald-700 hover:underline">
+                <Link href="/register" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
                   Daftar sekarang
                 </Link>
               </div>
@@ -346,8 +351,8 @@ export default function LoginPage() {
         </Card>
 
         {settings.login_footer_text && (
-          <div className="flex items-center justify-center gap-2 text-xs text-slate-500 text-center">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground text-center">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{settings.login_footer_text}</span>
           </div>
         )}

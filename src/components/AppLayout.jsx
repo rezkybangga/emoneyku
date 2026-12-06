@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { NAV_ITEMS, SidebarContent } from '@/components/AppSidebar';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export default function AppLayout({
   title,
@@ -113,7 +114,7 @@ export default function AppLayout({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-background text-foreground flex flex-col lg:flex-row">
       {/* Desktop & Laptop Sidebar (lg+) */}
       <aside
         className={cn(
@@ -132,7 +133,7 @@ export default function AppLayout({
 
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-white/95 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card/95 px-4 backdrop-blur sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
@@ -163,7 +164,7 @@ export default function AppLayout({
             </div>
 
             <div className="min-w-0">
-              <h1 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+              <h1 className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
                 {title || settings?.app_name || 'emoneyku'}
               </h1>
               {subtitle && (
@@ -177,16 +178,16 @@ export default function AppLayout({
           <div className="flex items-center gap-2 sm:gap-3">
             {isAdminOrAbove && metrics && (
               <div
-                className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 tabular-nums"
+                className="hidden sm:flex items-center gap-2 rounded-xl border bg-muted/60 px-2.5 py-1.5 text-[11px] font-medium text-foreground tabular-nums"
                 title={`RAM: ${metrics.memory?.used_mb}/${metrics.memory?.total_mb} MB (${metrics.memory?.percent}%) • TiDB Tables: ${metrics.storage?.tables}`}
               >
                 <span className="inline-flex items-center gap-1">
-                  <Cpu className="h-3.5 w-3.5 text-emerald-600" />
+                  <Cpu className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>CPU {metrics.cpu?.percent ?? 0}%</span>
                 </span>
-                <span className="h-3 w-[1px] bg-slate-300" />
+                <span className="h-3 w-[1px] bg-border" />
                 <span className="inline-flex items-center gap-1">
-                  <HardDrive className="h-3.5 w-3.5 text-sky-600" />
+                  <HardDrive className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
                   <span>
                     Storage{' '}
                     {metrics.storage?.used_mb >= 1024
@@ -198,16 +199,18 @@ export default function AppLayout({
               </div>
             )}
 
-            <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+            <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>{settings?.app_name || 'emoneyku'}</span>
             </div>
+
+            <ThemeToggle />
 
             {actions}
 
             {user && (
               <div className="hidden sm:flex lg:hidden items-center gap-2 pl-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                   {user.name?.slice(0, 2).toUpperCase() || 'EM'}
                 </div>
               </div>
@@ -216,13 +219,13 @@ export default function AppLayout({
         </header>
 
         {isAdminOrAbove && metrics && (
-          <div className="flex sm:hidden items-center justify-between gap-2 border-b bg-slate-50 px-4 py-1.5 text-[11px] font-medium text-slate-700 tabular-nums">
+          <div className="flex sm:hidden items-center justify-between gap-2 border-b bg-muted/50 px-4 py-1.5 text-[11px] font-medium text-foreground tabular-nums">
             <span className="inline-flex items-center gap-1">
-              <Cpu className="h-3.5 w-3.5 text-emerald-600" />
+              <Cpu className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>CPU: {metrics.cpu?.percent ?? 0}%</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <HardDrive className="h-3.5 w-3.5 text-sky-600" />
+              <HardDrive className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
               <span>
                 Storage: {metrics.storage?.used_mb ?? 0} MB / {(metrics.storage?.limit_mb / 1024).toFixed(0)} GB (
                 {metrics.storage?.percent ?? 0}%)
@@ -233,16 +236,16 @@ export default function AppLayout({
 
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6">
           {user?.role === 'superadmin' && isActingAs && targetUser && (
-            <div className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/50 px-4 py-3 text-amber-950 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start sm:items-center gap-2.5 text-sm">
-                <Crown className="h-4 w-4 shrink-0 text-amber-600 mt-0.5 sm:mt-0" />
+                <Crown className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-0" />
                 <div>
                   <span className="font-semibold">Mode Superadmin:</span> Sedang memantau data akun{' '}
                   <strong>{targetUser.name}</strong> ({targetUser.email})
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <Button size="sm" variant="outline" className="bg-white h-8 text-xs" asChild>
+                <Button size="sm" variant="outline" className="bg-background h-8 text-xs" asChild>
                   <Link href="/superadmin">Ganti User</Link>
                 </Button>
                 <Button
@@ -279,7 +282,7 @@ export default function AppLayout({
       {/* Mobile & Tablet Bottom Quick Nav (< lg) */}
       <nav
         aria-label="Navigasi cepat mobile"
-        className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t bg-white/95 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t bg-card/95 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
       >
         {NAV_ITEMS.slice(0, 2).map((item) => {
           const Icon = item.icon;
@@ -290,7 +293,7 @@ export default function AppLayout({
               href={item.href}
               className={cn(
                 'flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-1 text-[11px] font-medium',
-                active ? 'text-emerald-700' : 'text-slate-500'
+                active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
               )}
             >
               <Icon className="h-4 w-4" />
@@ -303,7 +306,7 @@ export default function AppLayout({
 
         <Link
           href="/transactions"
-          className="flex -mt-4 h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg ring-4 ring-white"
+          className="flex -mt-4 h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg ring-4 ring-background"
           title="Catat Keluar Masuk"
         >
           <Plus className="h-5 w-5" />
@@ -318,7 +321,7 @@ export default function AppLayout({
               href={item.href}
               className={cn(
                 'flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-1 text-[11px] font-medium',
-                active ? 'text-emerald-700' : 'text-slate-500'
+                active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
               )}
             >
               <Icon className="h-4 w-4" />

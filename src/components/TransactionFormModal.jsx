@@ -282,12 +282,12 @@ export function TransactionFormModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {errorMsg && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/60 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
               {errorMsg}
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-1">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-1">
             {[
               { value: 'expense', label: 'Keluar', icon: ArrowUpRight, activeClass: 'bg-rose-600 text-white' },
               { value: 'income', label: 'Masuk', icon: ArrowDownLeft, activeClass: 'bg-emerald-600 text-white' },
@@ -302,7 +302,7 @@ export function TransactionFormModal({
                   onClick={() => handleTypeChange(tab.value)}
                   className={cn(
                     'flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs sm:text-sm font-semibold transition-all',
-                    isActive ? tab.activeClass : 'text-slate-600 hover:text-slate-900'
+                    isActive ? tab.activeClass : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -330,7 +330,7 @@ export function TransactionFormModal({
               {selectedAccount && (
                 <p className="text-xs text-muted-foreground">
                   Saldo saat ini:{' '}
-                  <MoneyText amount={selectedAccount.balance} className="font-semibold text-slate-800" />
+                  <MoneyText amount={selectedAccount.balance} className="font-semibold text-foreground" />
                 </p>
               )}
             </div>
@@ -479,16 +479,16 @@ export function TransactionFormModal({
                 <span>Memuat foto struk tersimpan...</span>
               </div>
             ) : receiptPreview ? (
-              <div className="space-y-2 rounded-xl border bg-slate-50 p-2.5">
+              <div className="space-y-2 rounded-xl border bg-muted/50 p-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <img
                       src={receiptPreview}
                       alt="Pratinjau foto struk"
-                      className="h-14 w-14 shrink-0 rounded-lg border object-cover bg-white"
+                      className="h-14 w-14 shrink-0 rounded-lg border object-cover bg-background"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-800 truncate">Foto struk terlampir</p>
+                      <p className="text-xs font-semibold text-foreground truncate">Foto struk terlampir</p>
                       <p className="text-[11px] text-muted-foreground">
                         {receiptSizeKB ? `Terkompresi (${receiptSizeKB} KB)` : 'Siap disimpan'}
                       </p>
@@ -498,7 +498,7 @@ export function TransactionFormModal({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-rose-600 hover:bg-rose-50 shrink-0"
+                    className="h-8 px-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0"
                     onClick={handleRemoveReceipt}
                     title="Hapus foto struk"
                   >
@@ -510,43 +510,43 @@ export function TransactionFormModal({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="bg-white text-xs"
+                    className="bg-background text-xs"
                     onClick={() => galleryInputRef.current?.click()}
                   >
-                    <ImageIcon className="h-3.5 w-3.5 text-emerald-600" />
+                    <ImageIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Ganti dari Galeri</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="bg-white text-xs"
+                    className="bg-background text-xs"
                     onClick={handleOpenDirectCamera}
                   >
-                    <Camera className="h-3.5 w-3.5 text-emerald-600" />
+                    <Camera className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Foto Ulang</span>
                   </Button>
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 space-y-2.5">
+              <div className="rounded-xl border border-dashed bg-muted/40 p-3 space-y-2.5">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 bg-white justify-center gap-2 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50"
+                    className="h-11 bg-background justify-center gap-2 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/50"
                     onClick={() => galleryInputRef.current?.click()}
                   >
-                    <ImageIcon className="h-4 w-4 text-emerald-600" />
+                    <ImageIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-xs font-semibold">Pilih dari Galeri</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 bg-white justify-center gap-2 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50"
+                    className="h-11 bg-background justify-center gap-2 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/50"
                     onClick={handleOpenDirectCamera}
                   >
-                    <Camera className="h-4 w-4 text-emerald-600" />
+                    <Camera className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-xs font-semibold">Foto Langsung</span>
                   </Button>
                 </div>

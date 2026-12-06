@@ -92,7 +92,7 @@ export default function SuperadminPage() {
 
   if (loading && !sessionUser) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -179,7 +179,7 @@ export default function SuperadminPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Akumulasi Saldo Semua User</CardDescription>
-            <CardTitle className="text-2xl font-bold text-emerald-700">
+            <CardTitle className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
               <MoneyText amount={totalPlatformBalance} />
             </CardTitle>
           </CardHeader>
@@ -242,12 +242,12 @@ export default function SuperadminPage() {
             </CardHeader>
 
             <CardContent className="space-y-4">
-              <div className="rounded-xl bg-slate-50 border p-3 space-y-1.5">
+              <div className="rounded-xl bg-muted/60 border p-3 space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>Total Saldo Aktif</span>
                   <span className="tabular-nums">{u.account_count} rekening</span>
                 </div>
-                <p className="text-lg font-bold text-slate-900">
+                <p className="text-lg font-bold text-foreground">
                   <MoneyText amount={u.total_balance} />
                 </p>
                 <p className="text-[11px] text-muted-foreground tabular-nums">
@@ -256,8 +256,8 @@ export default function SuperadminPage() {
               </div>
 
               {u.phone && (
-                <p className="flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
-                  <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                  <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>{u.phone}</span>
                 </p>
               )}

@@ -106,7 +106,7 @@ export default function ProfilePage() {
 
   if (loading && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -140,7 +140,7 @@ export default function ProfilePage() {
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div className="space-y-1.5">
                 <Label>Email Akun</Label>
-                <Input value={user?.email || ''} disabled className="bg-slate-50" />
+                <Input value={user?.email || ''} disabled className="bg-muted" />
               </div>
 
               <div className="space-y-1.5">
@@ -233,8 +233,8 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 flex items-start gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/50 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
                 <span>
                   Setiap pengguna hanya dapat mereset kata sandi akunnya sendiri, kecuali{' '}
                   <strong>Administrator</strong> dan <strong>Superadmin</strong> melalui menu Manajemen User.

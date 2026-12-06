@@ -91,7 +91,7 @@ export default function CashflowPage() {
 
   if (loading && !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
       </div>
     );
@@ -180,9 +180,9 @@ export default function CashflowPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Total Pemasukan</CardDescription>
-              <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
+              <ArrowDownLeft className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-bold text-emerald-700">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-400">
               <MoneyText amount={summary.total_income || 0} />
             </CardTitle>
           </CardHeader>
@@ -195,9 +195,9 @@ export default function CashflowPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Total Pengeluaran</CardDescription>
-              <ArrowUpRight className="h-4 w-4 text-rose-600" />
+              <ArrowUpRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-bold text-rose-600">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400">
               <MoneyText amount={summary.total_expense || 0} />
             </CardTitle>
           </CardHeader>
@@ -210,14 +210,14 @@ export default function CashflowPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Arus Kas Bersih (Net)</CardDescription>
-              <TrendingUp className="h-4 w-4 text-sky-600" />
+              <TrendingUp className="h-4 w-4 text-sky-600 dark:text-sky-400" />
             </div>
-            <CardTitle className={cn('text-xl sm:text-2xl font-bold', netCashflow >= 0 ? 'text-slate-900' : 'text-rose-600')}>
+            <CardTitle className={cn('text-xl sm:text-2xl font-bold', netCashflow >= 0 ? 'text-foreground' : 'text-rose-600 dark:text-rose-400')}>
               <MoneyText amount={netCashflow} withSign />
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-1 text-xs text-muted-foreground">
-            Total saldo saat ini: <MoneyText amount={totalBalance} className="font-semibold text-slate-800" />
+            Total saldo saat ini: <MoneyText amount={totalBalance} className="font-semibold text-foreground" />
           </CardContent>
         </Card>
 
@@ -225,16 +225,16 @@ export default function CashflowPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Rasio Tabungan & Transfer</CardDescription>
-              <PiggyBank className="h-4 w-4 text-emerald-600" />
+              <PiggyBank className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <CardTitle className="text-xl sm:text-2xl font-bold tabular-nums">
               {summary.savings_rate ?? 0}%
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-1 text-xs text-muted-foreground flex items-center gap-1.5">
-            <ArrowLeftRight className="h-3.5 w-3.5 text-sky-600" />
+            <ArrowLeftRight className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
             <span>Volume transfer:</span>
-            <MoneyText amount={summary.transfer_volume || 0} className="font-semibold text-slate-800" />
+            <MoneyText amount={summary.transfer_volume || 0} className="font-semibold text-foreground" />
           </CardContent>
         </Card>
       </div>
@@ -280,7 +280,7 @@ export default function CashflowPage() {
                         <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{pct}%</span>
                       </div>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div className={cn('h-full rounded-full', swatch.bg)} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -314,11 +314,11 @@ export default function CashflowPage() {
                         <span className="text-xs text-muted-foreground">({item.total_count}x)</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <MoneyText amount={item.total_amount} className="font-semibold text-emerald-700" />
+                        <MoneyText amount={item.total_amount} className="font-semibold text-emerald-700 dark:text-emerald-400" />
                         <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{pct}%</span>
                       </div>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div className={cn('h-full rounded-full', swatch.bg)} style={{ width: `${pct}%` }} />
                     </div>
                   </div>

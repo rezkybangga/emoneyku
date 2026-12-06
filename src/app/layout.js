@@ -1,5 +1,6 @@
 import { Inter } from 'next/font/google';
 import { PwaManager } from '@/components/PwaManager';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
 const inter = Inter({
@@ -39,12 +40,27 @@ export const metadata = {
   },
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('emoneyku_theme');
+    var isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (isDark) document.documentElement.classList.add('dark');
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" className={inter.variable}>
+    <html lang="id" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="font-sans antialiased bg-background text-foreground">
-        {children}
-        <PwaManager />
+        <ThemeProvider>
+          {children}
+          <PwaManager />
+        </ThemeProvider>
       </body>
     </html>
   );
