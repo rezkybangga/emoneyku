@@ -1,0 +1,129 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: emoneyku-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-emoneyku}
+      POSTGRES_USER: ${POSTGRES_USER:-emoneyku}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret_emoneyku}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-emoneyku} -d ${POSTGRES_DB:-emoneyku}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: emoneyku-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ledger-engine:
+    build:
+      context: ./ledger-engine
+      dockerfile: Dockerfile
+    container_name: emoneyku-ledger-engine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 8081
+      DATABASE_URL: postgres://${POSTGRES_USER:-emoneyku}:${POSTGRES_PASSWORD:-secret_emoneyku}@postgres:5432/${POSTGRES_DB:-emoneyku}
+      LEDGER_INTERNAL_SECRET: ${LEDGER_INTERNAL_SECRET:-change-this-32-char-internal-secret}
+      RUST_LOG: info,emoneyku_ledger_engine=debug
+    ports:
+      - "${LEDGER_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: emoneyku-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ledger-engine:
+        condition: service_started
+    environment:
+      APP_NAME: emoneyku
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:-}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      OCTANE_SERVER: frankenphp
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-emoneyku}
+      DB_USERNAME: ${POSTGRES_USER:-emoneyku}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-secret_emoneyku}
+      REDIS_CLIENT: predis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      LEDGER_ENGINE_URL: http://ledger-engine:8081
+      LEDGER_INTERNAL_SECRET: ${LEDGER_INTERNAL_SECRET:-change-this-32-char-internal-secret}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+  queue-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: emoneyku-queue-worker
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--max-time=3600"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: emoneyku
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:-}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-emoneyku}
+      DB_USERNAME: ${POSTGRES_USER:-emoneyku}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-secret_emoneyku}
+      REDIS_CLIENT: predis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      LEDGER_ENGINE_URL: http://ledger-engine:8081
+      LEDGER_INTERNAL_SECRET: ${LEDGER_INTERNAL_SECRET:-change-this-32-char-internal-secret}
+
+volumes:
+  pgdata:
+  redisdata:
