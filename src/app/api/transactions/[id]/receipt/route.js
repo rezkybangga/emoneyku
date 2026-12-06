@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { ensureExtendedSchema } from '@/lib/schema';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(_request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const pool = getPool();
   await ensureExtendedSchema(pool);
@@ -19,7 +19,7 @@ export async function GET(_request, { params }) {
      FROM transactions
      WHERE id = ? AND user_id = ?
      LIMIT 1`,
-    [Number(params.id), user.id]
+    [Number(params.id), ctx.effectiveUserId]
   );
 
   if (rows.length === 0) {

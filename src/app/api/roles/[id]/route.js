@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, isAdminOrAbove } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { ensureExtendedSchema } from '@/lib/schema';
 
 export async function DELETE(_request, { params }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'admin') {
-    return NextResponse.json({ message: 'Hanya admin yang dapat menghapus role.' }, { status: 403 });
+  if (!isAdminOrAbove(user.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat menghapus role.' }, { status: 403 });
   }
 
   const id = Number(params.id);

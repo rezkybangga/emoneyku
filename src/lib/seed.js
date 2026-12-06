@@ -24,8 +24,51 @@ export async function provisionDefaultCategories(conn, userId) {
   }
 }
 
+export async function ensureSuperadminUser(pool) {
+  await ensureExtendedSchema(pool);
+
+  const [existing] = await pool.execute(
+    'SELECT id, name, email, phone, address, role, password FROM users WHERE email = ? LIMIT 1',
+    ['superadmin@emoneyku.id']
+  );
+
+  if (existing.length > 0) {
+    if (existing[0].role !== 'superadmin') {
+      await pool.execute("UPDATE users SET role = 'superadmin' WHERE id = ?", [existing[0].id]);
+      existing[0].role = 'superadmin';
+    }
+    return existing[0];
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const hash = await bcrypt.hash('password123', 10);
+    const [res] = await conn.execute(
+      `INSERT INTO users (name, email, phone, address, role, password, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'superadmin', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      ['Super Admin', 'superadmin@emoneyku.id', '081100009999', 'Kantor Pusat emoneyku', hash]
+    );
+    const userId = Number(res.insertId);
+    await provisionDefaultCategories(conn, userId);
+    await conn.commit();
+
+    const [created] = await pool.execute(
+      'SELECT id, name, email, phone, address, role, password FROM users WHERE id = ? LIMIT 1',
+      [userId]
+    );
+    return created[0];
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 export async function ensureDemoUser(pool) {
   await ensureExtendedSchema(pool);
+  await ensureSuperadminUser(pool);
 
   const [existing] = await pool.execute(
     'SELECT id, name, email, phone, address, role, password FROM users WHERE email = ? LIMIT 1',

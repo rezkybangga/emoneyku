@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 
 export async function PUT(request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const id = Number(params.id);
   const body = await request.json();
@@ -18,7 +18,7 @@ export async function PUT(request, { params }) {
   const pool = getPool();
   const [dup] = await pool.execute(
     'SELECT id FROM categories WHERE user_id = ? AND id <> ? AND LOWER(name) = ? AND type = ? LIMIT 1',
-    [user.id, id, name.toLowerCase(), type]
+    [ctx.effectiveUserId, id, name.toLowerCase(), type]
   );
   if (dup.length > 0) {
     return NextResponse.json({ message: 'Kategori lain dengan nama dan tipe tersebut sudah ada.' }, { status: 422 });
@@ -28,7 +28,7 @@ export async function PUT(request, { params }) {
     `UPDATE categories
      SET name = ?, type = ?, color = ?, description = ?, updated_at = UTC_TIMESTAMP()
      WHERE id = ? AND user_id = ?`,
-    [name, type, body.color || 'emerald', body.description ? String(body.description).trim() : null, id, user.id]
+    [name, type, body.color || 'emerald', body.description ? String(body.description).trim() : null, id, ctx.effectiveUserId]
   );
 
   if (res.affectedRows === 0) {
@@ -39,15 +39,15 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(_request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const id = Number(params.id);
   const pool = getPool();
 
   const [used] = await pool.execute(
     'SELECT id FROM transactions WHERE user_id = ? AND category_id = ? LIMIT 1',
-    [user.id, id]
+    [ctx.effectiveUserId, id]
   );
   if (used.length > 0) {
     return NextResponse.json(
@@ -56,7 +56,7 @@ export async function DELETE(_request, { params }) {
     );
   }
 
-  const [res] = await pool.execute('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, user.id]);
+  const [res] = await pool.execute('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, ctx.effectiveUserId]);
   if (res.affectedRows === 0) {
     return NextResponse.json({ message: 'Kategori tidak ditemukan.' }, { status: 404 });
   }

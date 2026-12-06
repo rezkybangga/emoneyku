@@ -68,6 +68,8 @@ export default function DashboardPage() {
 
   const {
     user,
+    targetUser,
+    isActingAs,
     settings,
     totalBalance = 0,
     accounts = [],
@@ -83,6 +85,8 @@ export default function DashboardPage() {
   return (
     <AppLayout
       user={user}
+      targetUser={targetUser}
+      isActingAs={isActingAs}
       settings={settings}
       flash={flash}
       title="Dasbor Keuangan"

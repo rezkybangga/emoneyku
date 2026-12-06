@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const pool = getPool();
   const [rows] = await pool.execute(
@@ -17,7 +17,7 @@ export async function GET() {
      WHERE c.user_id = ?
      GROUP BY c.id, c.name, c.type, c.icon, c.color, c.description, c.is_default
      ORDER BY c.type ASC, c.name ASC`,
-    [user.id]
+    [ctx.effectiveUserId]
   );
 
   return NextResponse.json({
@@ -31,8 +31,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const body = await request.json();
   const name = String(body.name || '').trim();
@@ -45,7 +45,7 @@ export async function POST(request) {
   const pool = getPool();
   const [exists] = await pool.execute(
     'SELECT id FROM categories WHERE user_id = ? AND LOWER(name) = ? AND type = ? LIMIT 1',
-    [user.id, name.toLowerCase(), type]
+    [ctx.effectiveUserId, name.toLowerCase(), type]
   );
   if (exists.length > 0) {
     return NextResponse.json({ message: 'Kategori dengan nama dan tipe tersebut sudah ada.' }, { status: 422 });
@@ -55,7 +55,7 @@ export async function POST(request) {
   await pool.execute(
     `INSERT INTO categories (user_id, name, type, icon, color, description, is_default, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, 0, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-    [user.id, name, type, body.icon || 'wallet', color, body.description ? String(body.description).trim() : null]
+    [ctx.effectiveUserId, name, type, body.icon || 'wallet', color, body.description ? String(body.description).trim() : null]
   );
 
   return NextResponse.json({ message: `Kategori '${name}' berhasil ditambahkan.` }, { status: 201 });

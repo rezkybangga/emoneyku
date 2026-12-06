@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 
 export async function PUT(request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const id = Number(params.id);
   const body = await request.json();
@@ -28,7 +28,7 @@ export async function PUT(request, { params }) {
       body.is_active === false ? 0 : 1,
       body.color || 'emerald',
       id,
-      user.id,
+      ctx.effectiveUserId,
     ]
   );
 
@@ -40,15 +40,15 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(_request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const id = Number(params.id);
   const pool = getPool();
 
   const [accRows] = await pool.execute(
     'SELECT id, name, balance FROM accounts WHERE id = ? AND user_id = ? LIMIT 1',
-    [id, user.id]
+    [id, ctx.effectiveUserId]
   );
   if (accRows.length === 0) {
     return NextResponse.json({ message: 'Rekening tidak ditemukan.' }, { status: 404 });
@@ -56,7 +56,7 @@ export async function DELETE(_request, { params }) {
 
   const [txRows] = await pool.execute(
     'SELECT id FROM transactions WHERE user_id = ? AND (account_id = ? OR to_account_id = ?) LIMIT 1',
-    [user.id, id, id]
+    [ctx.effectiveUserId, id, id]
   );
   if (txRows.length > 0 || Number(accRows[0].balance) > 0) {
     return NextResponse.json(
@@ -65,6 +65,6 @@ export async function DELETE(_request, { params }) {
     );
   }
 
-  await pool.execute('DELETE FROM accounts WHERE id = ? AND user_id = ?', [id, user.id]);
+  await pool.execute('DELETE FROM accounts WHERE id = ? AND user_id = ?', [id, ctx.effectiveUserId]);
   return NextResponse.json({ message: `Rekening '${accRows[0].name}' berhasil dihapus.` });
 }

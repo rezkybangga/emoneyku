@@ -1,18 +1,22 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { getCashflowAnalytics } from '@/lib/analytics';
 import { getAppSettings } from '@/lib/settings';
+import { ensureExtendedSchema } from '@/lib/schema';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) {
+  const ctx = await getEffectiveContext();
+  if (!ctx) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
+  const { sessionUser, effectiveUserId, targetUser, isActingAs } = ctx;
   const pool = getPool();
+  await ensureExtendedSchema(pool);
+
   const now = new Date();
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -22,12 +26,12 @@ export async function GET() {
 
   const [accounts] = await pool.execute(
     'SELECT id, name, type, institution, account_number, currency, balance, is_active, color FROM accounts WHERE user_id = ? ORDER BY is_active DESC, id ASC',
-    [user.id]
+    [effectiveUserId]
   );
 
   const [categories] = await pool.execute(
     'SELECT id, name, type, icon, color FROM categories WHERE user_id = ? ORDER BY type ASC, name ASC',
-    [user.id]
+    [effectiveUserId]
   );
 
   const [recentTransactions] = await pool.execute(
@@ -45,21 +49,28 @@ export async function GET() {
      WHERE t.user_id = ?
      ORDER BY t.transaction_date DESC, t.id DESC
      LIMIT 8`,
-    [user.id]
+    [effectiveUserId]
   );
 
   const totalBalance = accounts
     .filter((a) => Boolean(a.is_active))
     .reduce((sum, a) => sum + Number(a.balance || 0), 0);
 
-  const analytics = await getCashflowAnalytics(user.id, startDate, endDate);
+  const analytics = await getCashflowAnalytics(effectiveUserId, startDate, endDate);
   const settings = await getAppSettings();
 
   return NextResponse.json({
-    user,
+    user: sessionUser,
+    targetUser,
+    isActingAs,
     settings,
     totalBalance,
-    accounts: accounts.map((a) => ({ ...a, id: Number(a.id), balance: Number(a.balance), is_active: Boolean(a.is_active) })),
+    accounts: accounts.map((a) => ({
+      ...a,
+      id: Number(a.id),
+      balance: Number(a.balance),
+      is_active: Boolean(a.is_active),
+    })),
     categories: categories.map((c) => ({ ...c, id: Number(c.id) })),
     recentTransactions: recentTransactions.map((t) => ({
       ...t,

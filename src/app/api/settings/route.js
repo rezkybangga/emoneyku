@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, isAdminOrAbove } from '@/lib/auth';
 import { getAppSettings, saveAppSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
@@ -15,8 +15,8 @@ export async function GET() {
 export async function PUT(request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'admin') {
-    return NextResponse.json({ message: 'Hanya admin yang dapat mengubah pengaturan aplikasi.' }, { status: 403 });
+  if (!isAdminOrAbove(user.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat mengubah pengaturan aplikasi.' }, { status: 403 });
   }
 
   const body = await request.json();

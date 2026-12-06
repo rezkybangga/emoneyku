@@ -1,18 +1,18 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { createAccountWithOpeningBalance, LedgerError } from '@/lib/ledger';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const pool = getPool();
   const [accounts] = await pool.execute(
     'SELECT id, name, type, institution, account_number, currency, balance, is_active, color FROM accounts WHERE user_id = ? ORDER BY is_active DESC, id ASC',
-    [user.id]
+    [ctx.effectiveUserId]
   );
 
   const normalized = accounts.map((a) => ({
@@ -30,8 +30,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   try {
     const body = await request.json();
@@ -45,7 +45,7 @@ export async function POST(request) {
     }
 
     const account = await createAccountWithOpeningBalance({
-      userId: user.id,
+      userId: ctx.effectiveUserId,
       name,
       type,
       institution: body.institution ? String(body.institution).trim() : null,

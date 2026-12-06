@@ -82,15 +82,15 @@ export default function SettingsPage() {
     );
   }
 
-  if (user && user.role !== 'admin') {
+  if (user && !['admin', 'superadmin'].includes(user.role)) {
     return (
       <AppLayout user={user} title="Pengaturan Aplikasi" subtitle="Akses terbatas">
         <Card>
           <CardContent className="p-8 text-center space-y-2">
             <Shield className="mx-auto h-10 w-10 text-rose-500" />
-            <p className="font-semibold">Akses Khusus Administrator</p>
+            <p className="font-semibold">Akses Khusus Administrator / Superadmin</p>
             <p className="text-sm text-muted-foreground">
-              Hanya akun dengan role admin yang dapat mengubah pengaturan aplikasi dan laman login.
+              Hanya akun dengan role admin atau superadmin yang dapat mengubah pengaturan aplikasi dan laman login.
             </p>
           </CardContent>
         </Card>

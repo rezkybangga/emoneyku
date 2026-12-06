@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, Lock, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { Crown, Loader2, Lock, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -37,6 +37,15 @@ export default function LoginPage() {
       .catch(() => {});
   }, []);
 
+  const redirectAfterLogin = (user) => {
+    if (user?.role === 'superadmin') {
+      router.push('/superadmin');
+    } else {
+      router.push('/dashboard');
+    }
+    router.refresh();
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -53,8 +62,7 @@ export default function LoginPage() {
         setError(data.message || 'Gagal masuk.');
         return;
       }
-      router.push('/dashboard');
-      router.refresh();
+      redirectAfterLogin(data.user);
     } catch {
       setError('Gagal terhubung ke server.');
     } finally {
@@ -62,22 +70,21 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoLogin = async () => {
+  const handleDemoLogin = async (demoRole = 'admin') => {
     setLoading(true);
     setError('');
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ demo: true }),
+        body: JSON.stringify({ demo: true, demoRole }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.message || 'Gagal masuk akun demo.');
         return;
       }
-      router.push('/dashboard');
-      router.refresh();
+      redirectAfterLogin(data.user);
     } catch {
       setError('Gagal terhubung ke server.');
     } finally {
@@ -142,16 +149,28 @@ export default function LoginPage() {
             </form>
 
             {settings.show_demo_login && (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                onClick={handleDemoLogin}
-                disabled={loading}
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>Coba Akun Demo Langsung</span>
-              </Button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs"
+                  onClick={() => handleDemoLogin('admin')}
+                  disabled={loading}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Demo Admin</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-amber-200 text-amber-800 hover:bg-amber-50 text-xs"
+                  onClick={() => handleDemoLogin('superadmin')}
+                  disabled={loading}
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  <span>Demo Superadmin</span>
+                </Button>
+              </div>
             )}
 
             {settings.allow_registration && (

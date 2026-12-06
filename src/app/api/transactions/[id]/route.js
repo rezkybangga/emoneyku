@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { deleteTransactionAtomic, LedgerError, updateTransactionAtomic } from '@/lib/ledger';
 
 export async function PUT(request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   try {
     const body = await request.json();
@@ -14,7 +14,7 @@ export async function PUT(request, { params }) {
 
     await updateTransactionAtomic({
       transactionId: Number(params.id),
-      userId: user.id,
+      userId: ctx.effectiveUserId,
       accountId: Number(body.account_id),
       toAccountId: body.to_account_id ? Number(body.to_account_id) : null,
       categoryId: body.category_id ? Number(body.category_id) : null,
@@ -39,11 +39,11 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(_request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   try {
-    await deleteTransactionAtomic(Number(params.id), user.id);
+    await deleteTransactionAtomic(Number(params.id), ctx.effectiveUserId);
     return NextResponse.json({
       message: 'Transaksi berhasil dihapus dan saldo rekening telah disesuaikan.',
     });

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, isAdminOrAbove } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { ensureExtendedSchema } from '@/lib/schema';
 
@@ -12,11 +12,13 @@ export async function GET() {
   const pool = getPool();
   await ensureExtendedSchema(pool);
 
+  const roleWhere = user.role === 'superadmin' ? '' : "WHERE r.slug <> 'superadmin'";
   const [roles] = await pool.execute(
     `SELECT r.id, r.slug, r.name, r.description, r.is_system,
             COUNT(u.id) AS users_count
      FROM roles r
      LEFT JOIN users u ON u.role = r.slug
+     ${roleWhere}
      GROUP BY r.id, r.slug, r.name, r.description, r.is_system
      ORDER BY r.is_system DESC, r.id ASC`
   );
@@ -34,8 +36,8 @@ export async function GET() {
 export async function POST(request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'admin') {
-    return NextResponse.json({ message: 'Hanya admin yang dapat membuat role baru.' }, { status: 403 });
+  if (!isAdminOrAbove(user.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat membuat role baru.' }, { status: 403 });
   }
 
   const body = await request.json();

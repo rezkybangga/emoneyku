@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { LedgerError, reverseTransactionAtomic } from '@/lib/ledger';
 
 export async function POST(request, { params }) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   try {
     let reason = null;
@@ -15,7 +15,7 @@ export async function POST(request, { params }) {
       reason = null;
     }
 
-    const result = await reverseTransactionAtomic(Number(params.id), user.id, reason);
+    const result = await reverseTransactionAtomic(Number(params.id), ctx.effectiveUserId, reason);
     return NextResponse.json({
       ...result,
       message: 'Transaksi berhasil dibatalkan (reversal) dan saldo telah dikembalikan.',

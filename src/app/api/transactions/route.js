@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { LedgerError, recordTransactionAtomic } from '@/lib/ledger';
 import { ensureExtendedSchema } from '@/lib/schema';
@@ -7,8 +7,8 @@ import { ensureExtendedSchema } from '@/lib/schema';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const pool = getPool();
   await ensureExtendedSchema(pool);
@@ -19,7 +19,7 @@ export async function GET(request) {
   const search = (searchParams.get('search') || '').trim().toLowerCase();
 
   let where = 't.user_id = ?';
-  const params = [user.id];
+  const params = [ctx.effectiveUserId];
 
   if (type !== 'all') {
     where += ' AND t.type = ?';
@@ -58,12 +58,12 @@ export async function GET(request) {
 
   const [accounts] = await pool.execute(
     'SELECT id, name, type, balance, is_active, color FROM accounts WHERE user_id = ? ORDER BY is_active DESC, name ASC',
-    [user.id]
+    [ctx.effectiveUserId]
   );
 
   const [categories] = await pool.execute(
     'SELECT id, name, type, icon, color FROM categories WHERE user_id = ? ORDER BY type ASC, name ASC',
-    [user.id]
+    [ctx.effectiveUserId]
   );
 
   return NextResponse.json({
@@ -84,13 +84,13 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const ctx = await getEffectiveContext();
+  if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   try {
     const body = await request.json();
     const result = await recordTransactionAtomic({
-      userId: user.id,
+      userId: ctx.effectiveUserId,
       accountId: Number(body.account_id),
       toAccountId: body.to_account_id ? Number(body.to_account_id) : null,
       categoryId: body.category_id ? Number(body.category_id) : null,

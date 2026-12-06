@@ -69,7 +69,7 @@ export default function UsersPage() {
       const meJson = await meRes.json();
       setCurrentUser(meJson.user);
 
-      if (meJson.user?.role !== 'admin') {
+      if (!['admin', 'superadmin'].includes(meJson.user?.role)) {
         setLoading(false);
         return;
       }
@@ -216,13 +216,13 @@ export default function UsersPage() {
     );
   }
 
-  if (currentUser && currentUser.role !== 'admin') {
+  if (currentUser && !['admin', 'superadmin'].includes(currentUser.role)) {
     return (
       <AppLayout user={currentUser} title="Manajemen User" subtitle="Akses terbatas">
         <Card>
           <CardContent className="p-8 text-center space-y-2">
             <Shield className="mx-auto h-10 w-10 text-rose-500" />
-            <p className="font-semibold">Akses Khusus Administrator</p>
+            <p className="font-semibold">Akses Khusus Administrator / Superadmin</p>
             <p className="text-sm text-muted-foreground">
               Akun Anda ({currentUser.role}) tidak memiliki izin untuk mengelola user dan role.
             </p>

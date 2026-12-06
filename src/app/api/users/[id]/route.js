@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, isAdminOrAbove } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { ensureExtendedSchema } from '@/lib/schema';
 
 export async function PUT(request, { params }) {
   const currentUser = await getSessionUser();
   if (!currentUser) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  if (currentUser.role !== 'admin') {
-    return NextResponse.json({ message: 'Hanya admin yang dapat mengubah data user.' }, { status: 403 });
+  if (!isAdminOrAbove(currentUser.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat mengubah data user.' }, { status: 403 });
   }
 
   const targetId = Number(params.id);
@@ -26,12 +26,26 @@ export async function PUT(request, { params }) {
   if (password && password.length < 8) {
     return NextResponse.json({ message: 'Kata sandi baru minimal 8 karakter.' }, { status: 400 });
   }
-  if (targetId === currentUser.id && roleSlug !== 'admin') {
-    return NextResponse.json({ message: 'Anda tidak dapat menurunkan role admin milik Anda sendiri.' }, { status: 422 });
-  }
 
   const pool = getPool();
   await ensureExtendedSchema(pool);
+
+  const [targetRows] = await pool.execute('SELECT id, role FROM users WHERE id = ? LIMIT 1', [targetId]);
+  if (targetRows.length === 0) {
+    return NextResponse.json({ message: 'User tidak ditemukan.' }, { status: 404 });
+  }
+
+  const targetCurrentRole = targetRows[0].role;
+  if (currentUser.role !== 'superadmin' && (targetCurrentRole === 'superadmin' || roleSlug === 'superadmin')) {
+    return NextResponse.json(
+      { message: 'Administrator tidak memiliki wewenang mengubah atau menetapkan role Superadmin.' },
+      { status: 403 }
+    );
+  }
+
+  if (targetId === currentUser.id && roleSlug !== currentUser.role) {
+    return NextResponse.json({ message: 'Anda tidak dapat menurunkan role akun Anda sendiri.' }, { status: 422 });
+  }
 
   const [roleRows] = await pool.execute('SELECT slug FROM roles WHERE slug = ? LIMIT 1', [roleSlug]);
   if (roleRows.length === 0) {
@@ -67,8 +81,8 @@ export async function PUT(request, { params }) {
 export async function DELETE(_request, { params }) {
   const currentUser = await getSessionUser();
   if (!currentUser) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  if (currentUser.role !== 'admin') {
-    return NextResponse.json({ message: 'Hanya admin yang dapat menghapus user.' }, { status: 403 });
+  if (!isAdminOrAbove(currentUser.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat menghapus user.' }, { status: 403 });
   }
 
   const targetId = Number(params.id);
@@ -79,10 +93,18 @@ export async function DELETE(_request, { params }) {
   const pool = getPool();
   await ensureExtendedSchema(pool);
 
-  const [res] = await pool.execute('DELETE FROM users WHERE id = ?', [targetId]);
-  if (res.affectedRows === 0) {
+  const [targetRows] = await pool.execute('SELECT id, role FROM users WHERE id = ? LIMIT 1', [targetId]);
+  if (targetRows.length === 0) {
     return NextResponse.json({ message: 'User tidak ditemukan.' }, { status: 404 });
   }
 
+  if (currentUser.role !== 'superadmin' && targetRows[0].role === 'superadmin') {
+    return NextResponse.json(
+      { message: 'Administrator tidak dapat menghapus akun Superadmin.' },
+      { status: 403 }
+    );
+  }
+
+  await pool.execute('DELETE FROM users WHERE id = ?', [targetId]);
   return NextResponse.json({ message: 'User berhasil dihapus.' });
 }

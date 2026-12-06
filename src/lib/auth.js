@@ -4,6 +4,11 @@ import { getPool } from '@/lib/db';
 import { ensureExtendedSchema } from '@/lib/schema';
 
 export const SESSION_COOKIE_NAME = 'emoneyku_session';
+export const ACT_AS_COOKIE_NAME = 'emoneyku_act_as_user_id';
+
+export function isAdminOrAbove(role) {
+  return role === 'admin' || role === 'superadmin';
+}
 
 function getSecretKey() {
   const secret =
@@ -68,6 +73,74 @@ export async function getSessionUser() {
     };
   } catch {
     return decoded;
+  }
+}
+
+/**
+ * Mengembalikan user yang sedang login (sessionUser) serta effectiveUserId untuk isolasi data.
+ * - Untuk semua user biasa / admin / staff: effectiveUserId SELALU sessionUser.id (isolasi ketat per akun).
+ * - Khusus role 'superadmin': dapat memilih melihat/mengelola data user lain melalui cookie ACT_AS_COOKIE_NAME.
+ */
+export async function getEffectiveContext() {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) return null;
+
+  if (sessionUser.role !== 'superadmin') {
+    return {
+      sessionUser,
+      effectiveUserId: sessionUser.id,
+      targetUser: null,
+      isActingAs: false,
+    };
+  }
+
+  const cookieStore = cookies();
+  const rawActAs = cookieStore.get(ACT_AS_COOKIE_NAME)?.value;
+  const actAsId = rawActAs && /^\d+$/.test(rawActAs) ? Number(rawActAs) : null;
+
+  if (!actAsId || actAsId === sessionUser.id) {
+    return {
+      sessionUser,
+      effectiveUserId: sessionUser.id,
+      targetUser: null,
+      isActingAs: false,
+    };
+  }
+
+  try {
+    const pool = getPool();
+    const [rows] = await pool.execute(
+      'SELECT id, name, email, role FROM users WHERE id = ? LIMIT 1',
+      [actAsId]
+    );
+    if (rows.length === 0) {
+      return {
+        sessionUser,
+        effectiveUserId: sessionUser.id,
+        targetUser: null,
+        isActingAs: false,
+      };
+    }
+
+    const target = rows[0];
+    return {
+      sessionUser,
+      effectiveUserId: Number(target.id),
+      targetUser: {
+        id: Number(target.id),
+        name: target.name,
+        email: target.email,
+        role: target.role || 'user',
+      },
+      isActingAs: true,
+    };
+  } catch {
+    return {
+      sessionUser,
+      effectiveUserId: sessionUser.id,
+      targetUser: null,
+      isActingAs: false,
+    };
   }
 }
 

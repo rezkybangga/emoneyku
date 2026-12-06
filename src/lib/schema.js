@@ -11,8 +11,9 @@ export const DEFAULT_APP_SETTINGS = {
 };
 
 const DEFAULT_ROLES = [
-  ['admin', 'Administrator', 'Akses penuh manajemen user, role, pengaturan aplikasi, dan transaksi', 1],
-  ['staff', 'Staf Keuangan', 'Mencatat arus kas, rekening, dan kategori transaksi', 1],
+  ['superadmin', 'Super Administrator', 'Otoritas tertinggi di atas Administrator, dapat memantau dan memilih data seluruh user', 1],
+  ['admin', 'Administrator', 'Akses penuh manajemen user, role, pengaturan aplikasi, dan data pribadi', 1],
+  ['staff', 'Staf Keuangan', 'Mencatat arus kas, rekening, dan kategori transaksi pribadi', 1],
   ['user', 'Pengguna Standar', 'Mengelola keuangan dan catatan keluar masuk pribadi', 1],
 ];
 

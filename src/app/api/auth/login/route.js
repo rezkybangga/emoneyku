@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/db';
-import { createSessionToken, SESSION_COOKIE_NAME, sessionCookieOptions } from '@/lib/auth';
-import { ensureDemoUser } from '@/lib/seed';
+import {
+  ACT_AS_COOKIE_NAME,
+  createSessionToken,
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from '@/lib/auth';
+import { ensureDemoUser, ensureSuperadminUser } from '@/lib/seed';
 import { ensureExtendedSchema } from '@/lib/schema';
 
 export async function POST(request) {
@@ -11,18 +16,25 @@ export async function POST(request) {
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     const isDemo = Boolean(body.demo);
+    const demoRole = body.demoRole === 'superadmin' ? 'superadmin' : 'admin';
 
     const pool = getPool();
     await ensureExtendedSchema(pool);
     let user;
 
-    if (isDemo || email === 'demo@emoneyku.id') {
+    if (isDemo) {
+      user = demoRole === 'superadmin' ? await ensureSuperadminUser(pool) : await ensureDemoUser(pool);
+    } else if (email === 'superadmin@emoneyku.id') {
+      user = await ensureSuperadminUser(pool);
+      const valid = await bcrypt.compare(password, String(user.password || '').replace(/^\$2y\$/, '$2a$'));
+      if (!valid) {
+        return NextResponse.json({ message: 'Email atau kata sandi tidak sesuai.' }, { status: 401 });
+      }
+    } else if (email === 'demo@emoneyku.id') {
       user = await ensureDemoUser(pool);
-      if (!isDemo) {
-        const valid = await bcrypt.compare(password, user.password.replace(/^\$2y\$/, '$2a$'));
-        if (!valid) {
-          return NextResponse.json({ message: 'Email atau kata sandi tidak sesuai.' }, { status: 401 });
-        }
+      const valid = await bcrypt.compare(password, String(user.password || '').replace(/^\$2y\$/, '$2a$'));
+      if (!valid) {
+        return NextResponse.json({ message: 'Email atau kata sandi tidak sesuai.' }, { status: 401 });
       }
     } else {
       if (!email || !password) {
@@ -61,6 +73,7 @@ export async function POST(request) {
       },
     });
     response.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions());
+    response.cookies.set(ACT_AS_COOKIE_NAME, '', { httpOnly: true, path: '/', maxAge: 0 });
     return response;
   } catch (err) {
     console.error('Login error:', err);

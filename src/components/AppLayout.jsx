@@ -2,8 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Menu, Plus, ShieldCheck, Wallet } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Crown,
+  Menu,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -15,40 +24,64 @@ export default function AppLayout({
   subtitle,
   actions,
   user,
+  targetUser: initialTargetUser = null,
+  isActingAs: initialIsActingAs = false,
   settings: initialSettings = null,
   flash = {},
   children,
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [settings, setSettings] = useState(initialSettings || { app_name: 'emoneyku', app_tagline: 'Ledger & Arus Kas' });
+  const [settings, setSettings] = useState(
+    initialSettings || { app_name: 'emoneyku', app_tagline: 'Ledger & Arus Kas' }
+  );
+  const [targetUser, setTargetUser] = useState(initialTargetUser);
+  const [isActingAs, setIsActingAs] = useState(initialIsActingAs);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
   useEffect(() => {
+    if (initialTargetUser !== null || initialIsActingAs) {
+      setTargetUser(initialTargetUser);
+      setIsActingAs(initialIsActingAs);
+    }
+  }, [initialTargetUser, initialIsActingAs]);
+
+  useEffect(() => {
     if (initialSettings) {
       setSettings(initialSettings);
-      return;
     }
-    fetch('/api/settings/public', { cache: 'no-store' })
+    fetch('/api/auth/me', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
-        if (json?.settings) setSettings(json.settings);
+        if (!json) return;
+        if (json.settings) setSettings(json.settings);
+        setTargetUser(json.targetUser || null);
+        setIsActingAs(Boolean(json.isActingAs));
       })
       .catch(() => {});
-  }, [initialSettings]);
+  }, [initialSettings, pathname]);
 
   useEffect(() => {
     const appName = settings?.app_name || 'emoneyku';
-    if (title) {
-      document.title = `${title} — ${appName}`;
-    } else {
-      document.title = appName;
-    }
+    document.title = title ? `${title} — ${appName}` : appName;
   }, [title, settings]);
+
+  const handleResetContext = async () => {
+    await fetch('/api/superadmin/switch-user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: null }),
+    });
+    setTargetUser(null);
+    setIsActingAs(false);
+    router.refresh();
+    window.location.reload();
+  };
 
   return (
     <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col lg:flex-row">
@@ -131,6 +164,32 @@ export default function AppLayout({
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6">
+          {user?.role === 'superadmin' && isActingAs && targetUser && (
+            <div className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start sm:items-center gap-2.5 text-sm">
+                <Crown className="h-4 w-4 shrink-0 text-amber-600 mt-0.5 sm:mt-0" />
+                <div>
+                  <span className="font-semibold">Mode Superadmin:</span> Sedang memantau data akun{' '}
+                  <strong>{targetUser.name}</strong> ({targetUser.email})
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button size="sm" variant="outline" className="bg-white h-8 text-xs" asChild>
+                  <Link href="/superadmin">Ganti User</Link>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 text-xs"
+                  onClick={handleResetContext}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Data Saya</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
           {flash?.success && (
             <Alert variant="success">
               <CheckCircle2 className="h-4 w-4" />

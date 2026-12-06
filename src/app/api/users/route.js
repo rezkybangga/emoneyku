@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, isAdminOrAbove } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { ensureExtendedSchema } from '@/lib/schema';
 import { provisionDefaultCategories } from '@/lib/seed';
@@ -10,18 +10,23 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'admin') {
-    return NextResponse.json({ message: 'Hanya admin yang dapat mengakses manajemen user.' }, { status: 403 });
+  if (!isAdminOrAbove(user.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat mengakses manajemen user.' }, { status: 403 });
   }
 
   const pool = getPool();
   await ensureExtendedSchema(pool);
+
+  const isSuperadmin = user.role === 'superadmin';
+  const userWhere = isSuperadmin ? '' : "WHERE u.role <> 'superadmin'";
+  const roleWhere = isSuperadmin ? '' : "WHERE r.slug <> 'superadmin'";
 
   const [users] = await pool.execute(
     `SELECT u.id, u.name, u.email, u.phone, u.address, u.role, u.created_at,
             r.name AS role_name
      FROM users u
      LEFT JOIN roles r ON r.slug = u.role
+     ${userWhere}
      ORDER BY u.id ASC`
   );
 
@@ -30,6 +35,7 @@ export async function GET() {
             COUNT(u.id) AS users_count
      FROM roles r
      LEFT JOIN users u ON u.role = r.slug
+     ${roleWhere}
      GROUP BY r.id, r.slug, r.name, r.description, r.is_system
      ORDER BY r.is_system DESC, r.id ASC`
   );
@@ -55,8 +61,8 @@ export async function GET() {
 export async function POST(request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'admin') {
-    return NextResponse.json({ message: 'Hanya admin yang dapat menambah user.' }, { status: 403 });
+  if (!isAdminOrAbove(user.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat menambah user.' }, { status: 403 });
   }
 
   const pool = getPool();
@@ -76,6 +82,13 @@ export async function POST(request) {
       return NextResponse.json(
         { message: 'Nama, email valid, dan kata sandi minimal 8 karakter wajib diisi.' },
         { status: 400 }
+      );
+    }
+
+    if (roleSlug === 'superadmin' && user.role !== 'superadmin') {
+      return NextResponse.json(
+        { message: 'Hanya Superadmin yang dapat membuat user dengan role Superadmin.' },
+        { status: 403 }
       );
     }
 

@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
+  Crown,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -32,6 +33,10 @@ export const ADMIN_NAV_ITEMS = [
   { label: 'Pengaturan', href: '/settings', icon: Settings },
 ];
 
+export const SUPERADMIN_NAV_ITEMS = [
+  { label: 'Panel Superadmin', href: '/superadmin', icon: Crown },
+];
+
 export function SidebarContent({
   user,
   settings = {},
@@ -45,7 +50,8 @@ export function SidebarContent({
 
   const appName = settings?.app_name || 'emoneyku';
   const appTagline = settings?.app_tagline || 'Ledger & Arus Kas';
-  const isAdmin = user?.role === 'admin';
+  const isSuperadmin = user?.role === 'superadmin';
+  const isAdminOrAbove = user?.role === 'admin' || isSuperadmin;
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -53,7 +59,7 @@ export function SidebarContent({
     router.refresh();
   };
 
-  const renderNavLink = (item) => {
+  const renderNavLink = (item, accentAmber = false) => {
     const Icon = item.icon;
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
     return (
@@ -66,14 +72,22 @@ export function SidebarContent({
           'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
           collapsed && 'justify-center px-2',
           active
-            ? 'bg-emerald-600 text-white shadow-sm'
-            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            ? accentAmber
+              ? 'bg-amber-600 text-white shadow-sm'
+              : 'bg-emerald-600 text-white shadow-sm'
+            : accentAmber
+              ? 'text-amber-800 bg-amber-50/70 hover:bg-amber-100'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
         )}
       >
         <Icon
           className={cn(
             'h-5 w-5 shrink-0',
-            active ? 'text-white' : 'text-slate-500 group-hover:text-slate-900'
+            active
+              ? 'text-white'
+              : accentAmber
+                ? 'text-amber-600'
+                : 'text-slate-500 group-hover:text-slate-900'
           )}
         />
         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -120,14 +134,26 @@ export function SidebarContent({
       </div>
 
       <nav className="flex-1 space-y-1.5 overflow-y-auto p-3" aria-label="Navigasi utama">
+        {isSuperadmin && (
+          <div className="pb-2 space-y-1.5">
+            {!collapsed && (
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                Superadmin
+              </p>
+            )}
+            {SUPERADMIN_NAV_ITEMS.map((item) => renderNavLink(item, true))}
+            <Separator className="my-2" />
+          </div>
+        )}
+
         {!collapsed && (
           <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Menu Utama
           </p>
         )}
-        {NAV_ITEMS.map(renderNavLink)}
+        {NAV_ITEMS.map((item) => renderNavLink(item, false))}
 
-        {isAdmin && (
+        {isAdminOrAbove && (
           <div className="pt-3 space-y-1.5">
             {!collapsed ? (
               <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -136,7 +162,7 @@ export function SidebarContent({
             ) : (
               <Separator className="my-2" />
             )}
-            {ADMIN_NAV_ITEMS.map(renderNavLink)}
+            {ADMIN_NAV_ITEMS.map((item) => renderNavLink(item, false))}
           </div>
         )}
       </nav>
@@ -146,13 +172,25 @@ export function SidebarContent({
       <div className="p-3">
         {!collapsed && user && (
           <div className="mb-2 flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 border">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
+            <div
+              className={cn(
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                isSuperadmin ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+              )}
+            >
               {user.name?.slice(0, 2).toUpperCase() || 'EM'}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
-                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
+                <span
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                    isSuperadmin
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-emerald-100 text-emerald-800'
+                  )}
+                >
                   {user.role || 'user'}
                 </span>
               </div>
