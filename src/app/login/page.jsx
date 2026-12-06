@@ -3,16 +3,75 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Crown, Loader2, Lock, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  Crown,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+
+function useTypewriterText(phrases, active = true) {
+  const [text, setText] = useState('');
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!active || !phrases.length) return;
+
+    const current = phrases[phraseIndex % phrases.length];
+    let timeout;
+
+    if (!isDeleting && text === current) {
+      timeout = setTimeout(() => setIsDeleting(true), 1700);
+    } else if (isDeleting && text === '') {
+      setIsDeleting(false);
+      setPhraseIndex((prev) => (prev + 1) % phrases.length);
+    } else {
+      const speed = isDeleting ? 35 : 68;
+      timeout = setTimeout(() => {
+        setText((prev) =>
+          isDeleting ? current.slice(0, prev.length - 1) : current.slice(0, prev.length + 1)
+        );
+      }, speed);
+    }
+
+    return () => clearTimeout(timeout);
+  }, [text, isDeleting, phraseIndex, phrases, active]);
+
+  return text;
+}
+
+const EMAIL_PHRASES = [
+  'nama@email.com',
+  'masukkan email akun Anda...',
+  'contoh: rezky@emoneyku.id',
+];
+
+const PASSWORD_PHRASES = [
+  'Masukkan kata sandi Anda...',
+  'Ketik sandi akun rahasia...',
+  'Minimal 8 karakter aman...',
+];
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [emailFocused, setEmailFocused] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [settings, setSettings] = useState({
@@ -24,6 +83,9 @@ export default function LoginPage() {
     allow_registration: true,
     show_demo_login: true,
   });
+
+  const animatedEmailText = useTypewriterText(EMAIL_PHRASES, !email);
+  const animatedPasswordText = useTypewriterText(PASSWORD_PHRASES, !password);
 
   useEffect(() => {
     fetch('/api/settings/public', { cache: 'no-store' })
@@ -93,67 +155,166 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/40 to-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
-            <Wallet className="h-6 w-6" />
+    <div className="relative min-h-screen overflow-hidden bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+      {/* Decorative Fintech Background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.14),transparent_45%),radial-gradient(circle_at_bottom_right,rgba(20,184,166,0.12),transparent_45%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        style={{
+          backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+          backgroundSize: '24px 24px',
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-[430px] space-y-6 animate-fade-up">
+        {/* Animated Top Brand & Logo */}
+        <div className="flex flex-col items-center text-center space-y-2.5">
+          <div className="relative flex items-center justify-center">
+            <span className="animate-pulse-ring absolute h-16 w-16 rounded-2xl bg-emerald-400/40" />
+            <div className="animate-logo-float relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-600/25 ring-4 ring-white">
+              <span
+                aria-hidden="true"
+                className="animate-logo-shine pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+              />
+              <Wallet className="relative z-10 h-7 w-7" />
+            </div>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{settings.app_name}</h1>
-          <p className="text-sm text-muted-foreground">{settings.app_tagline}</p>
+
+          <div className="space-y-1">
+            <h1 className="animate-text-gradient bg-gradient-to-r from-slate-900 via-emerald-700 to-slate-900 bg-clip-text text-2xl sm:text-3xl font-extrabold tracking-tight text-transparent">
+              {settings.app_name}
+            </h1>
+            <p className="text-xs sm:text-sm font-medium text-slate-500">
+              {settings.app_tagline}
+            </p>
+          </div>
         </div>
 
-        <Card className="border-slate-200/80 shadow-lg">
-          <CardHeader>
-            <CardTitle>{settings.login_title}</CardTitle>
-            <CardDescription>{settings.login_subtitle}</CardDescription>
+        {/* Pro Login Card */}
+        <Card className="overflow-hidden border-slate-200/90 bg-white/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(15,23,42,0.08)]">
+          <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
+          <CardHeader className="pb-4">
+            <CardTitle className="text-xl font-bold text-slate-900">
+              {settings.login_title}
+            </CardTitle>
+            <CardDescription className="text-slate-500 leading-relaxed">
+              {settings.login_subtitle}
+            </CardDescription>
           </CardHeader>
+
           <CardContent className="space-y-4">
             {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
                 {error}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Email / User Field with Animated Moving Text */}
               <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="nama@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
+                <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Email / Akun
+                </Label>
+                <div className="relative">
+                  <Mail
+                    className={cn(
+                      'pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors',
+                      emailFocused ? 'text-emerald-600' : 'text-slate-400'
+                    )}
+                  />
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onFocus={() => setEmailFocused(true)}
+                    onBlur={() => setEmailFocused(false)}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="peer h-11 pl-10 pr-4 bg-slate-50/70 border-slate-200 focus:bg-white transition-all"
+                    required
+                  />
+                  {!email && (
+                    <div
+                      aria-hidden="true"
+                      className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-3 flex items-center overflow-hidden text-sm text-slate-400 select-none transition-opacity"
+                    >
+                      <span className="truncate">{animatedEmailText}</span>
+                      <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
+                    </div>
+                  )}
+                </div>
               </div>
 
+              {/* Password Field with Animated Moving Text + Toggle Visibility */}
               <div className="space-y-1.5">
-                <Label htmlFor="password">Kata Sandi</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
+                <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Kata Sandi
+                </Label>
+                <div className="relative">
+                  <KeyRound
+                    className={cn(
+                      'pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors',
+                      passwordFocused ? 'text-emerald-600' : 'text-slate-400'
+                    )}
+                  />
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onFocus={() => setPasswordFocused(true)}
+                    onBlur={() => setPasswordFocused(false)}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="peer h-11 pl-10 pr-10 bg-slate-50/70 border-slate-200 focus:bg-white transition-all"
+                    required
+                  />
+                  {!password && (
+                    <div
+                      aria-hidden="true"
+                      className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-10 flex items-center overflow-hidden text-sm text-slate-400 select-none transition-opacity"
+                    >
+                      <span className="truncate">{animatedPasswordText}</span>
+                      <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-                <span>Masuk</span>
+              <Button
+                type="submit"
+                className="group h-11 w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md shadow-emerald-600/20 text-sm font-semibold transition-all"
+                disabled={loading}
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Lock className="h-4 w-4" />
+                )}
+                <span>Masuk ke Sistem</span>
+                {!loading && (
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                )}
               </Button>
             </form>
 
             {settings.show_demo_login && (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-1">
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs"
+                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs h-9"
                   onClick={() => handleDemoLogin('admin')}
                   disabled={loading}
                 >
@@ -163,7 +324,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-amber-200 text-amber-800 hover:bg-amber-50 text-xs"
+                  className="border-amber-200 text-amber-800 hover:bg-amber-50 text-xs h-9"
                   onClick={() => handleDemoLogin('superadmin')}
                   disabled={loading}
                 >
@@ -185,7 +346,7 @@ export default function LoginPage() {
         </Card>
 
         {settings.login_footer_text && (
-          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground text-center">
+          <div className="flex items-center justify-center gap-2 text-xs text-slate-500 text-center">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>{settings.login_footer_text}</span>
           </div>
