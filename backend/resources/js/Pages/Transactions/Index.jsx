@@ -75,7 +75,7 @@ export default function TransactionsIndex({
     return (
         <AppLayout
             title="Catat Keluar Masuk"
-            subtitle="Semua mutasi saldo dieksekusi atomik dengan PostgreSQL row-level locking"
+            subtitle="Semua mutasi saldo dieksekusi atomik dengan TiDB Cloud row-level locking"
             actions={
                 <div className="flex items-center gap-2">
                     <Button size="sm" variant="outline" className="hidden sm:inline-flex" onClick={() => openModal('income')}>

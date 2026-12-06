@@ -3,8 +3,8 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use chrono::{DateTime, NaiveDate, Utc};
-use sqlx::{Postgres, Row, Transaction};
+use chrono::{NaiveDate, NaiveDateTime};
+use sqlx::{MySql, MySqlPool, Row, Transaction};
 use std::sync::Arc;
 
 use crate::{
@@ -17,15 +17,15 @@ use crate::{
 };
 
 async fn lock_account(
-    tx: &mut Transaction<'_, Postgres>,
-    account_id: i64,
-    user_id: i64,
+    tx: &mut Transaction<'_, MySql>,
+    account_id: u64,
+    user_id: u64,
 ) -> Result<LockedAccount, LedgerError> {
     let row = sqlx::query(
         r#"
         SELECT id, name, balance, is_active
         FROM accounts
-        WHERE id = $1 AND user_id = $2
+        WHERE id = ? AND user_id = ?
         FOR UPDATE
         "#,
     )
@@ -39,7 +39,7 @@ async fn lock_account(
         id: row.try_get("id")?,
         name: row.try_get("name")?,
         balance: row.try_get("balance")?,
-        is_active: row.try_get("is_active")?,
+        is_active: row.try_get::<bool, _>("is_active")?,
     };
 
     if !account.is_active {
@@ -52,30 +52,31 @@ async fn lock_account(
     Ok(account)
 }
 
-/// Mengunci dua rekening sekaligus dalam urutan ID menaik (ascending)
-/// untuk mencegah deadlock PostgreSQL saat dua transfer berlawanan arah terjadi bersamaan.
+/// Mengunci dua rekening dalam urutan ID menaik (ascending)
+/// untuk mencegah deadlock saat dua transfer berlawanan arah terjadi bersamaan di TiDB.
 async fn lock_two_accounts_ordered(
-    tx: &mut Transaction<'_, Postgres>,
-    first_id: i64,
-    second_id: i64,
-    user_id: i64,
+    tx: &mut Transaction<'_, MySql>,
+    first_id: u64,
+    second_id: u64,
+    user_id: u64,
 ) -> Result<(LockedAccount, LockedAccount), LedgerError> {
-    let ids = if first_id < second_id {
-        vec![first_id, second_id]
+    let (min_id, max_id) = if first_id < second_id {
+        (first_id, second_id)
     } else {
-        vec![second_id, first_id]
+        (second_id, first_id)
     };
 
     let rows = sqlx::query(
         r#"
         SELECT id, name, balance, is_active
         FROM accounts
-        WHERE id = ANY($1) AND user_id = $2
+        WHERE id IN (?, ?) AND user_id = ?
         ORDER BY id ASC
         FOR UPDATE
         "#,
     )
-    .bind(&ids)
+    .bind(min_id)
+    .bind(max_id)
     .bind(user_id)
     .fetch_all(&mut **tx)
     .await?;
@@ -92,7 +93,7 @@ async fn lock_two_accounts_ordered(
             id: row.try_get("id")?,
             name: row.try_get("name")?,
             balance: row.try_get("balance")?,
-            is_active: row.try_get("is_active")?,
+            is_active: row.try_get::<bool, _>("is_active")?,
         };
         if !acc.is_active {
             return Err(LedgerError::InactiveAccount(format!(
@@ -118,16 +119,16 @@ async fn lock_two_accounts_ordered(
 }
 
 async fn find_idempotent_transaction(
-    pool: &sqlx::PgPool,
-    user_id: i64,
+    pool: &MySqlPool,
+    user_id: u64,
     idempotency_key: &str,
 ) -> Result<Option<TransactionResult>, LedgerError> {
     let row = sqlx::query(
         r#"
-        SELECT id, user_id, account_id, to_account_id, category_id, type, amount,
+        SELECT id, user_id, account_id, to_account_id, category_id, `type`, amount,
                description, notes, transaction_date, status, idempotency_key, created_at
         FROM transactions
-        WHERE user_id = $1 AND idempotency_key = $2
+        WHERE user_id = ? AND idempotency_key = ?
         "#,
     )
     .bind(user_id)
@@ -139,11 +140,12 @@ async fn find_idempotent_transaction(
         return Ok(None);
     };
 
-    let account_id: i64 = row.try_get("account_id")?;
-    let to_account_id: Option<i64> = row.try_get("to_account_id")?;
+    let account_id: u64 = row.try_get("account_id")?;
+    let to_account_id: Option<u64> = row.try_get("to_account_id")?;
+    let created_naive: NaiveDateTime = row.try_get("created_at")?;
     let mut balances = Vec::new();
 
-    if let Some(bal) = sqlx::query_scalar::<_, i64>("SELECT balance FROM accounts WHERE id = $1")
+    if let Some(bal) = sqlx::query_scalar::<_, i64>("SELECT balance FROM accounts WHERE id = ?")
         .bind(account_id)
         .fetch_optional(pool)
         .await?
@@ -156,7 +158,7 @@ async fn find_idempotent_transaction(
 
     if let Some(to_id) = to_account_id {
         if let Some(bal) =
-            sqlx::query_scalar::<_, i64>("SELECT balance FROM accounts WHERE id = $1")
+            sqlx::query_scalar::<_, i64>("SELECT balance FROM accounts WHERE id = ?")
                 .bind(to_id)
                 .fetch_optional(pool)
                 .await?
@@ -181,16 +183,16 @@ async fn find_idempotent_transaction(
         transaction_date: row.try_get("transaction_date")?,
         status: row.try_get("status")?,
         idempotency_key: row.try_get("idempotency_key")?,
-        created_at: row.try_get("created_at")?,
+        created_at: created_naive.and_utc(),
         idempotent_replay: true,
         balances,
     }))
 }
 
 async fn validate_category(
-    tx: &mut Transaction<'_, Postgres>,
-    category_id: Option<i64>,
-    user_id: i64,
+    tx: &mut Transaction<'_, MySql>,
+    category_id: Option<u64>,
+    user_id: u64,
     tx_type: &TransactionType,
 ) -> Result<(), LedgerError> {
     let Some(cat_id) = category_id else {
@@ -209,7 +211,7 @@ async fn validate_category(
     }
 
     let expected_type = tx_type.as_str();
-    let row = sqlx::query("SELECT type FROM categories WHERE id = $1 AND user_id = $2")
+    let row = sqlx::query("SELECT `type` FROM categories WHERE id = ? AND user_id = ?")
         .bind(cat_id)
         .bind(user_id)
         .fetch_optional(&mut **tx)
@@ -228,10 +230,10 @@ async fn validate_category(
 }
 
 async fn insert_ledger_entry(
-    tx: &mut Transaction<'_, Postgres>,
-    user_id: i64,
-    transaction_id: i64,
-    account_id: i64,
+    tx: &mut Transaction<'_, MySql>,
+    user_id: u64,
+    transaction_id: u64,
+    account_id: u64,
     direction: &str,
     amount: i64,
     balance_before: i64,
@@ -241,7 +243,7 @@ async fn insert_ledger_entry(
         r#"
         INSERT INTO ledger_entries
             (user_id, transaction_id, account_id, direction, amount, balance_before, balance_after, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+        VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
         "#,
     )
     .bind(user_id)
@@ -255,6 +257,16 @@ async fn insert_ledger_entry(
     .await?;
 
     Ok(())
+}
+
+fn is_duplicate_entry_err(err: &sqlx::Error) -> bool {
+    if let sqlx::Error::Database(db_err) = err {
+        let code = db_err.code();
+        return code.as_deref() == Some("23000")
+            || code.as_deref() == Some("1062")
+            || db_err.message().contains("Duplicate entry");
+    }
+    false
 }
 
 pub async fn record_transaction(
@@ -299,7 +311,7 @@ pub async fn record_transaction(
                 .checked_add(req.amount)
                 .ok_or_else(|| LedgerError::Validation("Nominal melebihi batas maksimum.".to_string()))?;
 
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(new_balance)
                 .bind(account.id)
                 .execute(&mut *tx)
@@ -320,7 +332,7 @@ pub async fn record_transaction(
             }
             let new_balance = account.balance - req.amount;
 
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(new_balance)
                 .bind(account.id)
                 .execute(&mut *tx)
@@ -357,13 +369,13 @@ pub async fn record_transaction(
                 .checked_add(req.amount)
                 .ok_or_else(|| LedgerError::Validation("Nominal melebihi batas maksimum.".to_string()))?;
 
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(source_new)
                 .bind(source.id)
                 .execute(&mut *tx)
                 .await?;
 
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(target_new)
                 .bind(target.id)
                 .execute(&mut *tx)
@@ -379,13 +391,12 @@ pub async fn record_transaction(
         }
     };
 
-    let inserted = sqlx::query(
+    let insert_res = sqlx::query(
         r#"
         INSERT INTO transactions
-            (user_id, account_id, to_account_id, category_id, type, amount, description, notes,
+            (user_id, account_id, to_account_id, category_id, `type`, amount, description, notes,
              transaction_date, status, idempotency_key, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'posted', $10, NOW(), NOW())
-        RETURNING id, created_at
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
         "#,
     )
     .bind(req.user_id)
@@ -398,12 +409,12 @@ pub async fn record_transaction(
     .bind(req.notes.as_deref())
     .bind(req.transaction_date)
     .bind(clean_idem.as_deref())
-    .fetch_one(&mut *tx)
+    .execute(&mut *tx)
     .await;
 
-    let row = match inserted {
-        Ok(row) => row,
-        Err(sqlx::Error::Database(db_err)) if db_err.code().as_deref() == Some("23505") => {
+    let tx_id = match insert_res {
+        Ok(res) => res.last_insert_id(),
+        Err(ref err) if is_duplicate_entry_err(err) => {
             tx.rollback().await?;
             if let Some(ref key) = clean_idem {
                 if let Some(existing) =
@@ -419,8 +430,11 @@ pub async fn record_transaction(
         Err(err) => return Err(LedgerError::Database(err)),
     };
 
-    let tx_id: i64 = row.try_get("id")?;
-    let created_at: DateTime<Utc> = row.try_get("created_at")?;
+    let created_naive: NaiveDateTime =
+        sqlx::query_scalar("SELECT created_at FROM transactions WHERE id = ?")
+            .bind(tx_id)
+            .fetch_one(&mut *tx)
+            .await?;
 
     let mut snapshots = Vec::with_capacity(balances.len());
     for (acc_id, direction, before, after) in balances {
@@ -459,7 +473,7 @@ pub async fn record_transaction(
             transaction_date: req.transaction_date,
             status: "posted".to_string(),
             idempotency_key: clean_idem,
-            created_at,
+            created_at: created_naive.and_utc(),
             idempotent_replay: false,
             balances: snapshots,
         }),
@@ -497,7 +511,7 @@ pub async fn record_opening_balance(
         .checked_add(req.amount)
         .ok_or_else(|| LedgerError::Validation("Nominal saldo melebihi batas.".to_string()))?;
 
-    sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+    sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
         .bind(new_balance)
         .bind(account.id)
         .execute(&mut *tx)
@@ -507,13 +521,12 @@ pub async fn record_opening_balance(
         .description
         .unwrap_or_else(|| format!("Saldo awal rekening {}", account.name));
 
-    let row = sqlx::query(
+    let res = sqlx::query(
         r#"
         INSERT INTO transactions
-            (user_id, account_id, to_account_id, category_id, type, amount, description, notes,
+            (user_id, account_id, to_account_id, category_id, `type`, amount, description, notes,
              transaction_date, status, idempotency_key, created_at, updated_at)
-        VALUES ($1, $2, NULL, NULL, 'opening_balance', $3, $4, NULL, $5, 'posted', $6, NOW(), NOW())
-        RETURNING id, created_at
+        VALUES (?, ?, NULL, NULL, 'opening_balance', ?, ?, NULL, ?, 'posted', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
         "#,
     )
     .bind(req.user_id)
@@ -522,11 +535,15 @@ pub async fn record_opening_balance(
     .bind(&description)
     .bind(req.transaction_date)
     .bind(clean_idem.as_deref())
-    .fetch_one(&mut *tx)
+    .execute(&mut *tx)
     .await?;
 
-    let tx_id: i64 = row.try_get("id")?;
-    let created_at: DateTime<Utc> = row.try_get("created_at")?;
+    let tx_id = res.last_insert_id();
+    let created_naive: NaiveDateTime =
+        sqlx::query_scalar("SELECT created_at FROM transactions WHERE id = ?")
+            .bind(tx_id)
+            .fetch_one(&mut *tx)
+            .await?;
 
     insert_ledger_entry(
         &mut tx,
@@ -557,7 +574,7 @@ pub async fn record_opening_balance(
             transaction_date: req.transaction_date,
             status: "posted".to_string(),
             idempotency_key: clean_idem,
-            created_at,
+            created_at: created_naive.and_utc(),
             idempotent_replay: false,
             balances: vec![AccountBalanceSnapshot {
                 account_id: account.id,
@@ -569,17 +586,17 @@ pub async fn record_opening_balance(
 
 pub async fn reverse_transaction(
     State(state): State<Arc<AppState>>,
-    Path(transaction_id): Path<i64>,
+    Path(transaction_id): Path<u64>,
     Json(req): Json<ReverseTransactionRequest>,
 ) -> Result<(StatusCode, Json<TransactionResult>), LedgerError> {
     let mut tx = state.db.begin().await?;
 
     let row = sqlx::query(
         r#"
-        SELECT id, user_id, account_id, to_account_id, category_id, type, amount,
+        SELECT id, user_id, account_id, to_account_id, category_id, `type`, amount,
                description, transaction_date, status
         FROM transactions
-        WHERE id = $1 AND user_id = $2
+        WHERE id = ? AND user_id = ?
         FOR UPDATE
         "#,
     )
@@ -603,9 +620,9 @@ pub async fn reverse_transaction(
         ));
     }
 
-    let account_id: i64 = row.try_get("account_id")?;
-    let to_account_id: Option<i64> = row.try_get("to_account_id")?;
-    let category_id: Option<i64> = row.try_get("category_id")?;
+    let account_id: u64 = row.try_get("account_id")?;
+    let to_account_id: Option<u64> = row.try_get("to_account_id")?;
+    let category_id: Option<u64> = row.try_get("category_id")?;
     let amount: i64 = row.try_get("amount")?;
     let orig_desc: String = row.try_get("description")?;
     let orig_date: NaiveDate = row.try_get("transaction_date")?;
@@ -620,7 +637,7 @@ pub async fn reverse_transaction(
                 });
             }
             let new_balance = account.balance - amount;
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(new_balance)
                 .bind(account.id)
                 .execute(&mut *tx)
@@ -633,7 +650,7 @@ pub async fn reverse_transaction(
                 .balance
                 .checked_add(amount)
                 .ok_or_else(|| LedgerError::Validation("Nominal melebihi batas.".to_string()))?;
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(new_balance)
                 .bind(account.id)
                 .execute(&mut *tx)
@@ -658,12 +675,12 @@ pub async fn reverse_transaction(
                 .ok_or_else(|| LedgerError::Validation("Nominal melebihi batas.".to_string()))?;
             let target_new = target.balance - amount;
 
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(source_new)
                 .bind(source.id)
                 .execute(&mut *tx)
                 .await?;
-            sqlx::query("UPDATE accounts SET balance = $1, updated_at = NOW() WHERE id = $2")
+            sqlx::query("UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")
                 .bind(target_new)
                 .bind(target.id)
                 .execute(&mut *tx)
@@ -691,13 +708,12 @@ pub async fn reverse_transaction(
             .unwrap_or_default()
     );
 
-    let rev_row = sqlx::query(
+    let rev_res = sqlx::query(
         r#"
         INSERT INTO transactions
-            (user_id, account_id, to_account_id, category_id, type, amount, description, notes,
+            (user_id, account_id, to_account_id, category_id, `type`, amount, description, notes,
              transaction_date, status, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, 'reversal', $5, $6, $7, $8, 'posted', NOW(), NOW())
-        RETURNING id, created_at
+        VALUES (?, ?, ?, ?, 'reversal', ?, ?, ?, ?, 'posted', UTC_TIMESTAMP(), UTC_TIMESTAMP())
         "#,
     )
     .bind(req.user_id)
@@ -708,17 +724,21 @@ pub async fn reverse_transaction(
     .bind(&reversal_desc)
     .bind(req.reason.as_deref())
     .bind(orig_date)
-    .fetch_one(&mut *tx)
+    .execute(&mut *tx)
     .await?;
 
-    let reversal_id: i64 = rev_row.try_get("id")?;
-    let created_at: DateTime<Utc> = rev_row.try_get("created_at")?;
+    let reversal_id = rev_res.last_insert_id();
+    let created_naive: NaiveDateTime =
+        sqlx::query_scalar("SELECT created_at FROM transactions WHERE id = ?")
+            .bind(reversal_id)
+            .fetch_one(&mut *tx)
+            .await?;
 
     sqlx::query(
         r#"
         UPDATE transactions
-        SET status = 'reversed', reversed_by_transaction_id = $1, updated_at = NOW()
-        WHERE id = $2
+        SET status = 'reversed', reversed_by_transaction_id = ?, updated_at = UTC_TIMESTAMP()
+        WHERE id = ?
         "#,
     )
     .bind(reversal_id)
@@ -763,7 +783,7 @@ pub async fn reverse_transaction(
             transaction_date: orig_date,
             status: "posted".to_string(),
             idempotency_key: None,
-            created_at,
+            created_at: created_naive.and_utc(),
             idempotent_replay: false,
             balances: snapshots,
         }),

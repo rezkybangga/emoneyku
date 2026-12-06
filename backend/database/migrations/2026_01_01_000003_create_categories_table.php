@@ -2,13 +2,16 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('categories')) {
+            return;
+        }
+
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
@@ -18,14 +21,10 @@ return new class extends Migration
             $table->string('color', 32)->default('emerald');
             $table->string('description', 255)->nullable();
             $table->boolean('is_default')->default(false);
-            $table->timestampsTz();
+            $table->timestamps();
 
             $table->unique(['user_id', 'name', 'type'], 'uq_categories_user_name_type');
         });
-
-        if (DB::getDriverName() === 'pgsql') {
-            DB::statement("ALTER TABLE categories ADD CONSTRAINT chk_categories_type CHECK (type IN ('income', 'expense'))");
-        }
     }
 
     public function down(): void

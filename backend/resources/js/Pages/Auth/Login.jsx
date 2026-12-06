@@ -119,7 +119,7 @@ export default function Login() {
 
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                     <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                    <span>PostgreSQL Row-Level Locking • Rust Axum Ledger Engine</span>
+                    <span>TiDB Cloud Row-Level Locking • Rust Axum Ledger Engine</span>
                 </div>
             </div>
         </div>

@@ -10,8 +10,7 @@ RUN npm run build
 FROM dunglas/frankenphp:1-php8.3-bookworm
 
 RUN install-php-extensions \
-    pdo_pgsql \
-    pgsql \
+    pdo_mysql \
     pcntl \
     opcache \
     zip \

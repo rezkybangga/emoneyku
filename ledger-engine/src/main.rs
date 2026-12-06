@@ -10,15 +10,15 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use sqlx::postgres::PgPoolOptions;
-use std::{net::SocketAddr, sync::Arc, time::Duration};
+use sqlx::mysql::{MySqlConnectOptions, MySqlPoolOptions};
+use std::{net::SocketAddr, str::FromStr, sync::Arc, time::Duration};
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{config::AppConfig, error::LedgerError};
 
 pub struct AppState {
-    pub db: sqlx::PgPool,
+    pub db: sqlx::MySqlPool,
     pub config: AppConfig,
 }
 
@@ -67,12 +67,15 @@ async fn main() {
 
     let config = AppConfig::from_env().expect("Konfigurasi ledger engine tidak valid");
 
-    let db = PgPoolOptions::new()
+    let connect_options = MySqlConnectOptions::from_str(&config.database_url)
+        .expect("Format DATABASE_URL TiDB/MySQL tidak valid");
+
+    let db = MySqlPoolOptions::new()
         .max_connections(25)
-        .acquire_timeout(Duration::from_secs(5))
-        .connect(&config.database_url)
+        .acquire_timeout(Duration::from_secs(10))
+        .connect_with(connect_options)
         .await
-        .expect("Gagal terhubung ke PostgreSQL");
+        .expect("Gagal terhubung ke TiDB Cloud / MySQL");
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
         .parse()
@@ -101,7 +104,7 @@ async fn main() {
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
-    tracing::info!("emoneyku Rust Ledger Engine berjalan di http://{}", addr);
+    tracing::info!("emoneyku Rust Ledger Engine (TiDB/MySQL) berjalan di http://{}", addr);
 
     let listener = tokio::net::TcpListener::bind(addr)
         .await

@@ -69,7 +69,7 @@ class CashflowAnalyticsService
 
             $dailySeries = (clone $baseQuery)
                 ->selectRaw("
-                    transaction_date::text AS date,
+                    DATE_FORMAT(transaction_date, '%Y-%m-%d') AS date,
                     COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS income,
                     COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS expense
                 ")

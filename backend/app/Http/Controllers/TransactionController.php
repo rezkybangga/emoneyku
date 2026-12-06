@@ -50,10 +50,10 @@ class TransactionController extends Controller
         }
 
         if ($filters['search'] !== '') {
-            $term = '%'.$filters['search'].'%';
+            $term = '%'.mb_strtolower($filters['search']).'%';
             $query->where(function ($q) use ($term) {
-                $q->where('description', 'ilike', $term)
-                    ->orWhere('notes', 'ilike', $term);
+                $q->whereRaw('LOWER(description) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(notes, \'\')) LIKE ?', [$term]);
             });
         }
 

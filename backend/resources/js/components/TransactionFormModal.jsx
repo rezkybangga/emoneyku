@@ -95,7 +95,7 @@ export function TransactionFormModal({
                 <DialogHeader>
                     <DialogTitle>Catat Transaksi Keluar / Masuk</DialogTitle>
                     <DialogDescription>
-                        Diproses secara atomik oleh Rust Ledger Engine dengan PostgreSQL row-level locking.
+                        Diproses secara atomik oleh Rust Ledger Engine dengan TiDB Cloud row-level locking.
                     </DialogDescription>
                 </DialogHeader>
 

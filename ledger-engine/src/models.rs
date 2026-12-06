@@ -21,10 +21,10 @@ impl TransactionType {
 
 #[derive(Debug, Deserialize)]
 pub struct RecordTransactionRequest {
-    pub user_id: i64,
-    pub account_id: i64,
-    pub to_account_id: Option<i64>,
-    pub category_id: Option<i64>,
+    pub user_id: u64,
+    pub account_id: u64,
+    pub to_account_id: Option<u64>,
+    pub category_id: Option<u64>,
     #[serde(rename = "type")]
     pub tx_type: TransactionType,
     pub amount: i64,
@@ -36,8 +36,8 @@ pub struct RecordTransactionRequest {
 
 #[derive(Debug, Deserialize)]
 pub struct OpeningBalanceRequest {
-    pub user_id: i64,
-    pub account_id: i64,
+    pub user_id: u64,
+    pub account_id: u64,
     pub amount: i64,
     pub description: Option<String>,
     pub transaction_date: NaiveDate,
@@ -46,23 +46,23 @@ pub struct OpeningBalanceRequest {
 
 #[derive(Debug, Deserialize)]
 pub struct ReverseTransactionRequest {
-    pub user_id: i64,
+    pub user_id: u64,
     pub reason: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct AccountBalanceSnapshot {
-    pub account_id: i64,
+    pub account_id: u64,
     pub balance: i64,
 }
 
 #[derive(Debug, Serialize)]
 pub struct TransactionResult {
-    pub id: i64,
-    pub user_id: i64,
-    pub account_id: i64,
-    pub to_account_id: Option<i64>,
-    pub category_id: Option<i64>,
+    pub id: u64,
+    pub user_id: u64,
+    pub account_id: u64,
+    pub to_account_id: Option<u64>,
+    pub category_id: Option<u64>,
     #[serde(rename = "type")]
     pub tx_type: String,
     pub amount: i64,
@@ -78,7 +78,7 @@ pub struct TransactionResult {
 
 #[derive(Debug, Clone)]
 pub struct LockedAccount {
-    pub id: i64,
+    pub id: u64,
     pub name: String,
     pub balance: i64,
     pub is_active: bool,
