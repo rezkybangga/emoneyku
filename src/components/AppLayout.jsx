@@ -15,16 +15,40 @@ export default function AppLayout({
   subtitle,
   actions,
   user,
+  settings: initialSettings = null,
   flash = {},
   children,
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [settings, setSettings] = useState(initialSettings || { app_name: 'emoneyku', app_tagline: 'Ledger & Arus Kas' });
 
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (initialSettings) {
+      setSettings(initialSettings);
+      return;
+    }
+    fetch('/api/settings/public', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.settings) setSettings(json.settings);
+      })
+      .catch(() => {});
+  }, [initialSettings]);
+
+  useEffect(() => {
+    const appName = settings?.app_name || 'emoneyku';
+    if (title) {
+      document.title = `${title} — ${appName}`;
+    } else {
+      document.title = appName;
+    }
+  }, [title, settings]);
 
   return (
     <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col lg:flex-row">
@@ -37,6 +61,7 @@ export default function AppLayout({
       >
         <SidebarContent
           user={user}
+          settings={settings}
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((prev) => !prev)}
           showCollapseButton
@@ -62,6 +87,7 @@ export default function AppLayout({
               <SheetContent side="left" className="w-72 p-0">
                 <SidebarContent
                   user={user}
+                  settings={settings}
                   collapsed={false}
                   onNavigate={() => setMobileOpen(false)}
                 />
@@ -76,7 +102,7 @@ export default function AppLayout({
 
             <div className="min-w-0">
               <h1 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-                {title || 'emoneyku'}
+                {title || settings?.app_name || 'emoneyku'}
               </h1>
               {subtitle && (
                 <p className="hidden truncate text-xs text-muted-foreground sm:block">
@@ -89,7 +115,7 @@ export default function AppLayout({
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden md:flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>TiDB Row-Level Lock</span>
+              <span>{settings?.app_name || 'emoneyku'}</span>
             </div>
 
             {actions}

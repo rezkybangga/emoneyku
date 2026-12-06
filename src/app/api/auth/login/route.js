@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/db';
 import { createSessionToken, SESSION_COOKIE_NAME, sessionCookieOptions } from '@/lib/auth';
 import { ensureDemoUser } from '@/lib/seed';
+import { ensureExtendedSchema } from '@/lib/schema';
 
 export async function POST(request) {
   try {
@@ -12,6 +13,7 @@ export async function POST(request) {
     const isDemo = Boolean(body.demo);
 
     const pool = getPool();
+    await ensureExtendedSchema(pool);
     let user;
 
     if (isDemo || email === 'demo@emoneyku.id') {
@@ -27,7 +29,7 @@ export async function POST(request) {
         return NextResponse.json({ message: 'Email dan kata sandi wajib diisi.' }, { status: 400 });
       }
       const [rows] = await pool.execute(
-        'SELECT id, name, email, password FROM users WHERE LOWER(email) = ? LIMIT 1',
+        'SELECT id, name, email, phone, address, role, password FROM users WHERE LOWER(email) = ? LIMIT 1',
         [email]
       );
       if (rows.length === 0) {
@@ -45,10 +47,18 @@ export async function POST(request) {
       id: Number(user.id),
       name: user.name,
       email: user.email,
+      role: user.role || 'user',
     });
 
     const response = NextResponse.json({
-      user: { id: Number(user.id), name: user.name, email: user.email },
+      user: {
+        id: Number(user.id),
+        name: user.name,
+        email: user.email,
+        phone: user.phone || '',
+        address: user.address || '',
+        role: user.role || 'user',
+      },
     });
     response.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions());
     return response;

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
+import { getAppSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,5 +9,6 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ user: null }, { status: 401 });
   }
-  return NextResponse.json({ user });
+  const settings = await getAppSettings();
+  return NextResponse.json({ user, settings });
 }

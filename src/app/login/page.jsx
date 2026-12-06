@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, Lock, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
@@ -15,6 +15,27 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [settings, setSettings] = useState({
+    app_name: 'emoneyku',
+    app_tagline: 'Manajemen arus kas & ledger keuangan presisi tinggi',
+    login_title: 'Masuk ke Akun',
+    login_subtitle: 'Kelola rekening, kategori, saldo, dan catatan keluar masuk Anda.',
+    login_footer_text: 'TiDB Cloud Row-Level Locking • Next.js Vercel Ready',
+    allow_registration: true,
+    show_demo_login: true,
+  });
+
+  useEffect(() => {
+    fetch('/api/settings/public', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.settings) {
+          setSettings(json.settings);
+          document.title = `Masuk — ${json.settings.app_name || 'emoneyku'}`;
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -71,18 +92,14 @@ export default function LoginPage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
             <Wallet className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">emoneyku</h1>
-          <p className="text-sm text-muted-foreground">
-            Manajemen arus kas & ledger keuangan presisi tinggi
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{settings.app_name}</h1>
+          <p className="text-sm text-muted-foreground">{settings.app_tagline}</p>
         </div>
 
         <Card className="border-slate-200/80 shadow-lg">
           <CardHeader>
-            <CardTitle>Masuk ke Akun</CardTitle>
-            <CardDescription>
-              Kelola rekening, kategori, saldo, dan catatan keluar masuk Anda.
-            </CardDescription>
+            <CardTitle>{settings.login_title}</CardTitle>
+            <CardDescription>{settings.login_subtitle}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {error && (
@@ -124,30 +141,36 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-              onClick={handleDemoLogin}
-              disabled={loading}
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>Coba Akun Demo Langsung</span>
-            </Button>
+            {settings.show_demo_login && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                onClick={handleDemoLogin}
+                disabled={loading}
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>Coba Akun Demo Langsung</span>
+              </Button>
+            )}
 
-            <div className="border-t pt-4 text-center text-sm text-muted-foreground">
-              Belum punya akun?{' '}
-              <Link href="/register" className="font-semibold text-emerald-700 hover:underline">
-                Daftar sekarang
-              </Link>
-            </div>
+            {settings.allow_registration && (
+              <div className="border-t pt-4 text-center text-sm text-muted-foreground">
+                Belum punya akun?{' '}
+                <Link href="/register" className="font-semibold text-emerald-700 hover:underline">
+                  Daftar sekarang
+                </Link>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <ShieldCheck className="h-4 w-4 text-emerald-600" />
-          <span>TiDB Cloud Row-Level Locking • Next.js Vercel Ready</span>
-        </div>
+        {settings.login_footer_text && (
+          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground text-center">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>{settings.login_footer_text}</span>
+          </div>
+        )}
       </div>
     </div>
   );

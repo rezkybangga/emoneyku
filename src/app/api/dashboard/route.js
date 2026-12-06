@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { getCashflowAnalytics } from '@/lib/analytics';
+import { getAppSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,9 +52,11 @@ export async function GET() {
     .reduce((sum, a) => sum + Number(a.balance || 0), 0);
 
   const analytics = await getCashflowAnalytics(user.id, startDate, endDate);
+  const settings = await getAppSettings();
 
   return NextResponse.json({
     user,
+    settings,
     totalBalance,
     accounts: accounts.map((a) => ({ ...a, id: Number(a.id), balance: Number(a.balance), is_active: Boolean(a.is_active) })),
     categories: categories.map((c) => ({ ...c, id: Number(c.id) })),

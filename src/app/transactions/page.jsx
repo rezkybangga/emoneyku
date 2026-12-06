@@ -7,9 +7,11 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Loader2,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
+  Trash2,
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
 import { MoneyText } from '@/components/MoneyText';
@@ -37,6 +39,7 @@ export default function TransactionsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [defaultType, setDefaultType] = useState('expense');
+  const [editingTransaction, setEditingTransaction] = useState(null);
 
   const fetchData = useCallback(
     async (nextType = type, nextAcc = accountId, nextSearch = search) => {
@@ -75,8 +78,15 @@ export default function TransactionsPage() {
     fetchData(type, accountId, search);
   };
 
-  const openModal = (txType) => {
+  const openCreateModal = (txType) => {
+    setEditingTransaction(null);
     setDefaultType(txType);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (tx) => {
+    setEditingTransaction(tx);
+    setDefaultType(tx.type || 'expense');
     setModalOpen(true);
   };
 
@@ -88,6 +98,20 @@ export default function TransactionsPage() {
     const data = await res.json();
     if (!res.ok) {
       setFlash({ error: data.message || 'Gagal membatalkan transaksi.' });
+      return;
+    }
+    setFlash({ success: data.message });
+    await fetchData(type, accountId, search);
+  };
+
+  const handleDelete = async (tx) => {
+    if (!window.confirm(`Hapus permanen transaksi "${tx.description}"? Saldo rekening akan otomatis disesuaikan.`)) {
+      return;
+    }
+    const res = await fetch(`/api/transactions/${tx.id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) {
+      setFlash({ error: data.message || 'Gagal menghapus transaksi.' });
       return;
     }
     setFlash({ success: data.message });
@@ -107,14 +131,14 @@ export default function TransactionsPage() {
       user={user}
       flash={flash}
       title="Catat Keluar Masuk"
-      subtitle="Semua mutasi saldo dieksekusi atomik dengan TiDB Cloud row-level locking"
+      subtitle="Tambah, edit, hapus, atau batalkan mutasi saldo secara atomik dengan TiDB row-level locking"
       actions={
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" className="hidden sm:inline-flex" onClick={() => openModal('income')}>
+          <Button size="sm" variant="outline" className="hidden sm:inline-flex" onClick={() => openCreateModal('income')}>
             <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
             <span>Masuk</span>
           </Button>
-          <Button size="sm" onClick={() => openModal('expense')}>
+          <Button size="sm" onClick={() => openCreateModal('expense')}>
             <Plus className="h-4 w-4" />
             <span>Catat Transaksi</span>
           </Button>
@@ -195,15 +219,17 @@ export default function TransactionsPage() {
             </div>
           ) : (
             <>
+              {/* Mobile Card View (< md) */}
               <div className="divide-y md:hidden">
                 {transactions.map((tx) => {
                   const isIncome = tx.type === 'income' || tx.type === 'opening_balance';
                   const isTransfer = tx.type === 'transfer';
                   const isReversed = tx.status === 'reversed';
+                  const canEdit = tx.status === 'posted' && ['income', 'expense', 'transfer'].includes(tx.type);
                   const canReverse = tx.status === 'posted' && tx.type !== 'reversal';
 
                   return (
-                    <div key={tx.id} className={cn('space-y-2 p-4', isReversed && 'opacity-55')}>
+                    <div key={tx.id} className={cn('space-y-2.5 p-4', isReversed && 'opacity-55')}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className={cn('font-semibold text-sm truncate', isReversed && 'line-through')}>
@@ -223,7 +249,7 @@ export default function TransactionsPage() {
                           )}
                         />
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <Badge variant={isIncome ? 'success' : isTransfer ? 'secondary' : 'destructive'}>
                             {TX_TYPE_LABELS[tx.type] || tx.type}
@@ -231,22 +257,43 @@ export default function TransactionsPage() {
                           {tx.category_name && <Badge variant="outline">{tx.category_name}</Badge>}
                           {isReversed && <Badge variant="warning">Dibatalkan</Badge>}
                         </div>
-                        {canReverse && (
+                        <div className="flex items-center gap-1">
+                          {canEdit && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-slate-700"
+                              onClick={() => openEditModal(tx)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Edit
+                            </Button>
+                          )}
+                          {canReverse && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-amber-700"
+                              onClick={() => handleReverse(tx)}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs text-slate-600"
-                            onClick={() => handleReverse(tx)}
+                            className="h-7 px-2 text-xs text-rose-600"
+                            onClick={() => handleDelete(tx)}
                           >
-                            <RotateCcw className="h-3.5 w-3.5" /> Batalkan
+                            <Trash2 className="h-3.5 w-3.5" /> Hapus
                           </Button>
-                        )}
+                        </div>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
+              {/* Desktop & Tablet Table View (md+) */}
               <div className="hidden md:block">
                 <Table>
                   <TableHeader>
@@ -264,6 +311,7 @@ export default function TransactionsPage() {
                       const isIncome = tx.type === 'income' || tx.type === 'opening_balance';
                       const isTransfer = tx.type === 'transfer';
                       const isReversed = tx.status === 'reversed';
+                      const canEdit = tx.status === 'posted' && ['income', 'expense', 'transfer'].includes(tx.type);
                       const canReverse = tx.status === 'posted' && tx.type !== 'reversal';
 
                       return (
@@ -311,16 +359,38 @@ export default function TransactionsPage() {
                             />
                           </TableCell>
                           <TableCell className="text-right">
-                            {canReverse && (
+                            <div className="inline-flex items-center justify-end gap-1">
+                              {canEdit && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => openEditModal(tx)}
+                                  title="Edit transaksi"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {canReverse && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleReverse(tx)}
+                                  title="Batalkan (reversal) transaksi"
+                                  className="text-amber-700 hover:bg-amber-50"
+                                >
+                                  <RotateCcw className="h-4 w-4" />
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleReverse(tx)}
-                                title="Batalkan transaksi secara atomik"
+                                onClick={() => handleDelete(tx)}
+                                title="Hapus transaksi"
+                                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                               >
-                                <RotateCcw className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" />
                               </Button>
-                            )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       );
@@ -339,6 +409,7 @@ export default function TransactionsPage() {
         accounts={accounts}
         categories={categories}
         defaultType={defaultType}
+        editingTransaction={editingTransaction}
         onSuccess={async (msg) => {
           setFlash({ success: msg });
           await fetchData(type, accountId, search);

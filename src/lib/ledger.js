@@ -373,3 +373,301 @@ export async function reverseTransactionAtomic(transactionId, userId, reason = n
     conn.release();
   }
 }
+
+export async function updateTransactionAtomic({
+  transactionId,
+  userId,
+  accountId,
+  toAccountId = null,
+  categoryId = null,
+  type,
+  amount,
+  description,
+  notes = null,
+  transactionDate,
+}) {
+  const parsedAmount = Number(amount);
+  if (!Number.isInteger(parsedAmount) || parsedAmount <= 0) {
+    throw new LedgerError('Nominal transaksi harus bilangan bulat lebih dari 0.', 'VALIDATION_ERROR', 400);
+  }
+
+  const cleanDesc = String(description || '').trim();
+  if (!cleanDesc) {
+    throw new LedgerError('Keterangan transaksi wajib diisi.', 'VALIDATION_ERROR', 400);
+  }
+
+  if (!['income', 'expense', 'transfer'].includes(type)) {
+    throw new LedgerError('Tipe transaksi tidak valid untuk diedit.', 'VALIDATION_ERROR', 400);
+  }
+
+  if (type === 'transfer' && (!toAccountId || Number(toAccountId) === Number(accountId))) {
+    throw new LedgerError('Rekening tujuan wajib dipilih dan berbeda dari sumber.', 'VALIDATION_ERROR', 400);
+  }
+
+  const pool = getPool();
+  const conn = await pool.getConnection();
+
+  try {
+    await conn.beginTransaction();
+
+    const [txRows] = await conn.execute(
+      'SELECT * FROM transactions WHERE id = ? AND user_id = ? FOR UPDATE',
+      [transactionId, userId]
+    );
+    if (txRows.length === 0) {
+      throw new LedgerError('Transaksi tidak ditemukan.', 'NOT_FOUND', 404);
+    }
+
+    const orig = txRows[0];
+    if (orig.status !== 'posted' || !['income', 'expense', 'transfer'].includes(orig.type)) {
+      throw new LedgerError(
+        'Hanya transaksi aktif bertipe pemasukan, pengeluaran, atau transfer yang dapat diedit.',
+        'CONFLICT',
+        409
+      );
+    }
+
+    if (type !== 'transfer') {
+      if (!categoryId) {
+        throw new LedgerError('Kategori wajib dipilih.', 'VALIDATION_ERROR', 400);
+      }
+      const [catRows] = await conn.execute(
+        'SELECT id, type FROM categories WHERE id = ? AND user_id = ? LIMIT 1',
+        [categoryId, userId]
+      );
+      if (catRows.length === 0) {
+        throw new LedgerError('Kategori tidak ditemukan.', 'NOT_FOUND', 404);
+      }
+      if (catRows[0].type !== type) {
+        throw new LedgerError('Tipe kategori tidak sesuai dengan tipe transaksi.', 'VALIDATION_ERROR', 400);
+      }
+    }
+
+    const oldAccId = Number(orig.account_id);
+    const oldToAccId = orig.to_account_id ? Number(orig.to_account_id) : null;
+    const newAccId = Number(accountId);
+    const newToAccId = type === 'transfer' ? Number(toAccountId) : null;
+
+    const distinctIds = Array.from(
+      new Set([oldAccId, oldToAccId, newAccId, newToAccId].filter((id) => id && id > 0))
+    ).sort((a, b) => a - b);
+
+    const placeholders = distinctIds.map(() => '?').join(', ');
+    const [accRows] = await conn.execute(
+      `SELECT id, name, balance, is_active FROM accounts WHERE id IN (${placeholders}) AND user_id = ? ORDER BY id ASC FOR UPDATE`,
+      [...distinctIds, userId]
+    );
+
+    if (accRows.length !== distinctIds.length) {
+      throw new LedgerError('Rekening tidak ditemukan.', 'NOT_FOUND', 404);
+    }
+
+    const accMap = new Map();
+    for (const row of accRows) {
+      accMap.set(Number(row.id), {
+        id: Number(row.id),
+        name: row.name,
+        balance: Number(row.balance),
+        initialBalance: Number(row.balance),
+        isActive: Boolean(row.is_active),
+      });
+    }
+
+    if (!accMap.get(newAccId)?.isActive) {
+      throw new LedgerError(`Rekening '${accMap.get(newAccId)?.name}' sedang nonaktif.`, 'INACTIVE_ACCOUNT', 422);
+    }
+    if (newToAccId && !accMap.get(newToAccId)?.isActive) {
+      throw new LedgerError(`Rekening '${accMap.get(newToAccId)?.name}' sedang nonaktif.`, 'INACTIVE_ACCOUNT', 422);
+    }
+
+    // 1. Kembalikan efek transaksi lama
+    const oldAmount = Number(orig.amount);
+    if (orig.type === 'income') {
+      accMap.get(oldAccId).balance -= oldAmount;
+    } else if (orig.type === 'expense') {
+      accMap.get(oldAccId).balance += oldAmount;
+    } else if (orig.type === 'transfer') {
+      accMap.get(oldAccId).balance += oldAmount;
+      if (oldToAccId && accMap.has(oldToAccId)) {
+        accMap.get(oldToAccId).balance -= oldAmount;
+      }
+    }
+
+    // 2. Terapkan efek transaksi baru
+    const newEntries = [];
+    if (type === 'income') {
+      const target = accMap.get(newAccId);
+      const before = target.balance;
+      target.balance += parsedAmount;
+      newEntries.push([newAccId, 'credit', before, target.balance]);
+    } else if (type === 'expense') {
+      const target = accMap.get(newAccId);
+      const before = target.balance;
+      target.balance -= parsedAmount;
+      newEntries.push([newAccId, 'debit', before, target.balance]);
+    } else {
+      const src = accMap.get(newAccId);
+      const dst = accMap.get(newToAccId);
+      const srcBefore = src.balance;
+      const dstBefore = dst.balance;
+      src.balance -= parsedAmount;
+      dst.balance += parsedAmount;
+      newEntries.push([newAccId, 'debit', srcBefore, src.balance]);
+      newEntries.push([newToAccId, 'credit', dstBefore, dst.balance]);
+    }
+
+    // 3. Validasi tidak ada saldo negatif
+    for (const acc of accMap.values()) {
+      if (acc.balance < 0) {
+        throw new LedgerError(
+          `Perubahan ditolak karena saldo rekening '${acc.name}' akan menjadi minus.`,
+          'INSUFFICIENT_BALANCE',
+          422
+        );
+      }
+    }
+
+    // 4. Simpan saldo baru & transaksi
+    for (const acc of accMap.values()) {
+      if (acc.balance !== acc.initialBalance) {
+        await conn.execute('UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [
+          acc.balance,
+          acc.id,
+        ]);
+      }
+    }
+
+    await conn.execute(
+      `UPDATE transactions
+       SET account_id = ?, to_account_id = ?, category_id = ?, type = ?, amount = ?,
+           description = ?, notes = ?, transaction_date = ?, updated_at = UTC_TIMESTAMP()
+       WHERE id = ? AND user_id = ?`,
+      [
+        newAccId,
+        newToAccId,
+        type === 'transfer' ? null : categoryId,
+        type,
+        parsedAmount,
+        cleanDesc,
+        notes || null,
+        transactionDate,
+        transactionId,
+        userId,
+      ]
+    );
+
+    await conn.execute('DELETE FROM ledger_entries WHERE transaction_id = ? AND user_id = ?', [
+      transactionId,
+      userId,
+    ]);
+
+    for (const [eAccId, dir, before, after] of newEntries) {
+      await conn.execute(
+        `INSERT INTO ledger_entries
+          (user_id, transaction_id, account_id, direction, amount, balance_before, balance_after, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())`,
+        [userId, transactionId, eAccId, dir, parsedAmount, before, after]
+      );
+    }
+
+    await conn.commit();
+    return { id: Number(transactionId) };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+export async function deleteTransactionAtomic(transactionId, userId) {
+  const pool = getPool();
+  const conn = await pool.getConnection();
+
+  try {
+    await conn.beginTransaction();
+
+    const [rows] = await conn.execute(
+      'SELECT * FROM transactions WHERE id = ? AND user_id = ? FOR UPDATE',
+      [transactionId, userId]
+    );
+    if (rows.length === 0) {
+      throw new LedgerError('Transaksi tidak ditemukan.', 'NOT_FOUND', 404);
+    }
+
+    const orig = rows[0];
+
+    if (orig.type === 'reversal') {
+      await conn.execute(
+        "UPDATE transactions SET status = 'posted', reversed_by_transaction_id = NULL WHERE reversed_by_transaction_id = ? AND user_id = ?",
+        [transactionId, userId]
+      );
+    } else {
+      await conn.execute(
+        'UPDATE transactions SET reversed_by_transaction_id = NULL WHERE reversed_by_transaction_id = ? AND user_id = ?',
+        [transactionId, userId]
+      );
+    }
+
+    if (orig.status === 'posted' && orig.type !== 'reversal') {
+      const amount = Number(orig.amount);
+      const accId = Number(orig.account_id);
+      const toAccId = orig.to_account_id ? Number(orig.to_account_id) : null;
+
+      if (orig.type === 'income' || orig.type === 'opening_balance') {
+        const acc = await lockAccount(conn, accId, userId);
+        if (acc.balance < amount) {
+          throw new LedgerError(
+            `Saldo rekening '${acc.name}' tidak mencukupi untuk menghapus transaksi ini.`,
+            'INSUFFICIENT_BALANCE',
+            422
+          );
+        }
+        await conn.execute('UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [
+          acc.balance - amount,
+          acc.id,
+        ]);
+      } else if (orig.type === 'expense') {
+        const acc = await lockAccount(conn, accId, userId);
+        await conn.execute('UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [
+          acc.balance + amount,
+          acc.id,
+        ]);
+      } else if (orig.type === 'transfer' && toAccId) {
+        const [source, target] = await lockTwoAccountsOrdered(conn, accId, toAccId, userId);
+        if (target.balance < amount) {
+          throw new LedgerError(
+            `Saldo rekening '${target.name}' tidak mencukupi untuk menghapus transfer ini.`,
+            'INSUFFICIENT_BALANCE',
+            422
+          );
+        }
+        await conn.execute('UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [
+          source.balance + amount,
+          source.id,
+        ]);
+        await conn.execute('UPDATE accounts SET balance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [
+          target.balance - amount,
+          target.id,
+        ]);
+      }
+    }
+
+    await conn.execute('DELETE FROM ledger_entries WHERE transaction_id = ? AND user_id = ?', [
+      transactionId,
+      userId,
+    ]);
+    await conn.execute('DELETE FROM transactions WHERE id = ? AND user_id = ?', [
+      transactionId,
+      userId,
+    ]);
+
+    await conn.commit();
+    return { deleted: true };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}

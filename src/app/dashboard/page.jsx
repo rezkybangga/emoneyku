@@ -65,6 +65,7 @@ export default function DashboardPage() {
 
   const {
     user,
+    settings,
     totalBalance = 0,
     accounts = [],
     categories = [],
@@ -79,6 +80,7 @@ export default function DashboardPage() {
   return (
     <AppLayout
       user={user}
+      settings={settings}
       flash={flash}
       title="Dasbor Keuangan"
       subtitle={`Ringkasan saldo dan arus kas • ${currentMonthLabel}`}

@@ -1,0 +1,88 @@
+import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
+import { getSessionUser } from '@/lib/auth';
+import { getPool } from '@/lib/db';
+import { ensureExtendedSchema } from '@/lib/schema';
+
+export async function PUT(request, { params }) {
+  const currentUser = await getSessionUser();
+  if (!currentUser) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  if (currentUser.role !== 'admin') {
+    return NextResponse.json({ message: 'Hanya admin yang dapat mengubah data user.' }, { status: 403 });
+  }
+
+  const targetId = Number(params.id);
+  const body = await request.json();
+  const name = String(body.name || '').trim();
+  const email = String(body.email || '').trim().toLowerCase();
+  const phone = body.phone ? String(body.phone).trim().slice(0, 40) : null;
+  const address = body.address ? String(body.address).trim().slice(0, 500) : null;
+  const roleSlug = String(body.role || 'user').trim().toLowerCase();
+  const password = body.password ? String(body.password) : '';
+
+  if (!name || !email) {
+    return NextResponse.json({ message: 'Nama dan email wajib diisi.' }, { status: 400 });
+  }
+  if (password && password.length < 8) {
+    return NextResponse.json({ message: 'Kata sandi baru minimal 8 karakter.' }, { status: 400 });
+  }
+  if (targetId === currentUser.id && roleSlug !== 'admin') {
+    return NextResponse.json({ message: 'Anda tidak dapat menurunkan role admin milik Anda sendiri.' }, { status: 422 });
+  }
+
+  const pool = getPool();
+  await ensureExtendedSchema(pool);
+
+  const [roleRows] = await pool.execute('SELECT slug FROM roles WHERE slug = ? LIMIT 1', [roleSlug]);
+  if (roleRows.length === 0) {
+    return NextResponse.json({ message: 'Role tidak valid.' }, { status: 400 });
+  }
+
+  const [dup] = await pool.execute(
+    'SELECT id FROM users WHERE LOWER(email) = ? AND id <> ? LIMIT 1',
+    [email, targetId]
+  );
+  if (dup.length > 0) {
+    return NextResponse.json({ message: 'Email sudah digunakan oleh user lain.' }, { status: 422 });
+  }
+
+  if (password) {
+    const hash = await bcrypt.hash(password, 10);
+    await pool.execute(
+      `UPDATE users SET name = ?, email = ?, phone = ?, address = ?, role = ?, password = ?, updated_at = UTC_TIMESTAMP()
+       WHERE id = ?`,
+      [name, email, phone, address, roleSlug, hash, targetId]
+    );
+  } else {
+    await pool.execute(
+      `UPDATE users SET name = ?, email = ?, phone = ?, address = ?, role = ?, updated_at = UTC_TIMESTAMP()
+       WHERE id = ?`,
+      [name, email, phone, address, roleSlug, targetId]
+    );
+  }
+
+  return NextResponse.json({ message: `Data user '${name}' berhasil diperbarui.` });
+}
+
+export async function DELETE(_request, { params }) {
+  const currentUser = await getSessionUser();
+  if (!currentUser) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  if (currentUser.role !== 'admin') {
+    return NextResponse.json({ message: 'Hanya admin yang dapat menghapus user.' }, { status: 403 });
+  }
+
+  const targetId = Number(params.id);
+  if (targetId === currentUser.id) {
+    return NextResponse.json({ message: 'Anda tidak dapat menghapus akun Anda sendiri yang sedang login.' }, { status: 422 });
+  }
+
+  const pool = getPool();
+  await ensureExtendedSchema(pool);
+
+  const [res] = await pool.execute('DELETE FROM users WHERE id = ?', [targetId]);
+  if (res.affectedRows === 0) {
+    return NextResponse.json({ message: 'User tidak ditemukan.' }, { status: 404 });
+  }
+
+  return NextResponse.json({ message: 'User berhasil dihapus.' });
+}

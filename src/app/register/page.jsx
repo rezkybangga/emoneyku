@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserPlus, Wallet } from 'lucide-react';
@@ -13,10 +13,27 @@ export default function RegisterPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [appName, setAppName] = useState('emoneyku');
+  const [allowReg, setAllowReg] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/settings/public', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.settings) {
+          setAppName(json.settings.app_name || 'emoneyku');
+          setAllowReg(json.settings.allow_registration !== false);
+          document.title = `Daftar — ${json.settings.app_name || 'emoneyku'}`;
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,7 +49,7 @@ export default function RegisterPage() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, phone, address, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -55,7 +72,7 @@ export default function RegisterPage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
             <Wallet className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">emoneyku</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{appName}</h1>
           <p className="text-sm text-muted-foreground">
             Buat akun baru untuk mulai mencatat arus kas Anda
           </p>
@@ -69,65 +86,99 @@ export default function RegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                {error}
+            {!allowReg ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 space-y-3">
+                <p>Pendaftaran mandiri sedang dinonaktifkan oleh administrator. Silakan hubungi admin untuk pembuatan akun baru.</p>
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/login">Kembali ke Halaman Login</Link>
+                </Button>
               </div>
+            ) : (
+              <>
+                {error && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    {error}
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-3.5">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="name">Nama Lengkap</Label>
+                    <Input
+                      id="name"
+                      placeholder="Nama Anda"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="nama@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="phone">Nomor Telp / WhatsApp (Opsional)</Label>
+                    <Input
+                      id="phone"
+                      placeholder="Contoh: 081234567890"
+                      className="tabular-nums"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="address">Alamat (Opsional)</Label>
+                    <Input
+                      id="address"
+                      placeholder="Kota atau alamat lengkap"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="password">Kata Sandi</Label>
+                      <Input
+                        id="password"
+                        type="password"
+                        placeholder="Min. 8 karakter"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="confirm">Konfirmasi</Label>
+                      <Input
+                        id="confirm"
+                        type="password"
+                        placeholder="Ulangi sandi"
+                        value={confirm}
+                        onChange={(e) => setConfirm(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+                    <span>Buat Akun</span>
+                  </Button>
+                </form>
+              </>
             )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="name">Nama Lengkap</Label>
-                <Input
-                  id="name"
-                  placeholder="Nama Anda"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="nama@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Kata Sandi</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Minimal 8 karakter"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="confirm">Konfirmasi Kata Sandi</Label>
-                <Input
-                  id="confirm"
-                  type="password"
-                  placeholder="Ulangi kata sandi"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  required
-                />
-              </div>
-
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-                <span>Buat Akun</span>
-              </Button>
-            </form>
 
             <div className="border-t pt-4 text-center text-sm text-muted-foreground">
               Sudah memiliki akun?{' '}

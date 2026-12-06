@@ -10,7 +10,9 @@ import {
   CreditCard,
   LayoutDashboard,
   LogOut,
+  Settings,
   Tags,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -25,8 +27,14 @@ export const NAV_ITEMS = [
   { label: 'Kategori', href: '/categories', icon: Tags },
 ];
 
+export const ADMIN_NAV_ITEMS = [
+  { label: 'Manajemen User', href: '/users', icon: Users },
+  { label: 'Pengaturan', href: '/settings', icon: Settings },
+];
+
 export function SidebarContent({
   user,
+  settings = {},
   collapsed = false,
   onToggleCollapse,
   onNavigate,
@@ -35,10 +43,42 @@ export function SidebarContent({
   const pathname = usePathname();
   const router = useRouter();
 
+  const appName = settings?.app_name || 'emoneyku';
+  const appTagline = settings?.app_tagline || 'Ledger & Arus Kas';
+  const isAdmin = user?.role === 'admin';
+
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
     router.refresh();
+  };
+
+  const renderNavLink = (item) => {
+    const Icon = item.icon;
+    const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onNavigate}
+        title={collapsed ? item.label : undefined}
+        className={cn(
+          'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+          collapsed && 'justify-center px-2',
+          active
+            ? 'bg-emerald-600 text-white shadow-sm'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+        )}
+      >
+        <Icon
+          className={cn(
+            'h-5 w-5 shrink-0',
+            active ? 'text-white' : 'text-slate-500 group-hover:text-slate-900'
+          )}
+        />
+        {!collapsed && <span className="truncate">{item.label}</span>}
+      </Link>
+    );
   };
 
   return (
@@ -55,8 +95,12 @@ export function SidebarContent({
           </div>
           {!collapsed && (
             <div className="flex flex-col leading-none">
-              <span className="text-base font-bold tracking-tight text-slate-900">emoneyku</span>
-              <span className="text-[11px] font-medium text-emerald-700">Ledger & Arus Kas</span>
+              <span className="text-base font-bold tracking-tight text-slate-900 truncate max-w-[130px]">
+                {appName}
+              </span>
+              <span className="text-[11px] font-medium text-emerald-700 truncate max-w-[130px]">
+                {appTagline}
+              </span>
             </div>
           )}
         </Link>
@@ -81,34 +125,20 @@ export function SidebarContent({
             Menu Utama
           </p>
         )}
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        {NAV_ITEMS.map(renderNavLink)}
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              title={collapsed ? item.label : undefined}
-              className={cn(
-                'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
-                collapsed && 'justify-center px-2',
-                active
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              )}
-            >
-              <Icon
-                className={cn(
-                  'h-5 w-5 shrink-0',
-                  active ? 'text-white' : 'text-slate-500 group-hover:text-slate-900'
-                )}
-              />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-            </Link>
-          );
-        })}
+        {isAdmin && (
+          <div className="pt-3 space-y-1.5">
+            {!collapsed ? (
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Administrasi
+              </p>
+            ) : (
+              <Separator className="my-2" />
+            )}
+            {ADMIN_NAV_ITEMS.map(renderNavLink)}
+          </div>
+        )}
       </nav>
 
       <Separator />
@@ -120,7 +150,12 @@ export function SidebarContent({
               {user.name?.slice(0, 2).toUpperCase() || 'EM'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-sm font-semibold text-slate-900">{user.name}</p>
+                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
+                  {user.role || 'user'}
+                </span>
+              </div>
               <p className="truncate text-xs text-muted-foreground">{user.email}</p>
             </div>
           </div>

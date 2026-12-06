@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { ensureExtendedSchema } from '@/lib/schema';
 
 const DEFAULT_CATEGORIES = [
   ['Gaji & Upah', 'income', 'briefcase', 'emerald', 'Pendapatan gaji bulanan atau honorarium'],
@@ -24,8 +25,10 @@ export async function provisionDefaultCategories(conn, userId) {
 }
 
 export async function ensureDemoUser(pool) {
+  await ensureExtendedSchema(pool);
+
   const [existing] = await pool.execute(
-    'SELECT id, name, email, password FROM users WHERE email = ? LIMIT 1',
+    'SELECT id, name, email, phone, address, role, password FROM users WHERE email = ? LIMIT 1',
     ['demo@emoneyku.id']
   );
 
@@ -39,9 +42,9 @@ export async function ensureDemoUser(pool) {
 
     const hash = await bcrypt.hash('password123', 10);
     const [userRes] = await conn.execute(
-      `INSERT INTO users (name, email, password, created_at, updated_at)
-       VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      ['Akmal Pratama', 'demo@emoneyku.id', hash]
+      `INSERT INTO users (name, email, phone, address, role, password, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'admin', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      ['Akmal Pratama', 'demo@emoneyku.id', '081234567890', 'Jakarta Selatan, Indonesia', hash]
     );
     const userId = Number(userRes.insertId);
 
@@ -99,7 +102,7 @@ export async function ensureDemoUser(pool) {
 
     await conn.commit();
     const [created] = await pool.execute(
-      'SELECT id, name, email, password FROM users WHERE id = ? LIMIT 1',
+      'SELECT id, name, email, phone, address, role, password FROM users WHERE id = ? LIMIT 1',
       [userId]
     );
     return created[0];

@@ -1,21 +1,28 @@
 -- ============================================================================
 -- emoneyku - Schema Database untuk TiDB Cloud (MySQL-Compatible)
 -- ============================================================================
--- Cara unggah di TiDB Cloud:
--- 1. Buka TiDB Cloud Console -> Cluster Anda -> SQL Editor (atau Import).
--- 2. Buat database `emoneyku` (atau pilih database target Anda):
---      CREATE DATABASE IF NOT EXISTS emoneyku;
---      USE emoneyku;
--- 3. Jalankan seluruh script di bawah ini.
--- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS emoneyku CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE emoneyku;
+
+CREATE TABLE IF NOT EXISTS roles (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(50) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(255) NULL,
+    is_system TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_roles_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL,
+    phone VARCHAR(40) NULL,
+    address TEXT NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'user',
     email_verified_at DATETIME NULL,
     password VARCHAR(255) NOT NULL,
     remember_token VARCHAR(100) NULL,
@@ -24,21 +31,10 @@ CREATE TABLE IF NOT EXISTS users (
     UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS password_reset_tokens (
-    email VARCHAR(255) NOT NULL PRIMARY KEY,
-    token VARCHAR(255) NOT NULL,
-    created_at DATETIME NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS failed_jobs (
-    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    uuid VARCHAR(255) NOT NULL,
-    `connection` TEXT NOT NULL,
-    queue TEXT NOT NULL,
-    payload LONGTEXT NOT NULL,
-    `exception` LONGTEXT NOT NULL,
-    failed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_failed_jobs_uuid (uuid)
+CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key VARCHAR(80) NOT NULL PRIMARY KEY,
+    setting_value TEXT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS accounts (
@@ -121,11 +117,4 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
     CONSTRAINT chk_ledger_direction CHECK (direction IN ('debit', 'credit')),
     CONSTRAINT chk_ledger_amount_positive CHECK (amount > 0),
     CONSTRAINT chk_ledger_balances_non_negative CHECK (balance_before >= 0 AND balance_after >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Tabel migrations Laravel (opsional jika nanti menjalankan artisan migrate)
-CREATE TABLE IF NOT EXISTS migrations (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    migration VARCHAR(255) NOT NULL,
-    batch INT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

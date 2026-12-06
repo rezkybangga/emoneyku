@@ -29,6 +29,7 @@ export function TransactionFormModal({
   accounts = [],
   categories = [],
   defaultType = 'expense',
+  editingTransaction = null,
   onSuccess,
 }) {
   const activeAccounts = accounts.filter((a) => a.is_active);
@@ -47,30 +48,44 @@ export function TransactionFormModal({
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    if (open) {
-      setErrorMsg('');
-      const firstAcc = activeAccounts[0]?.id ? String(activeAccounts[0].id) : '';
-      const secondAcc = activeAccounts[1]?.id ? String(activeAccounts[1].id) : '';
-      const firstCat = categories.find((c) => c.type === defaultType)?.id;
+    if (!open) return;
+    setErrorMsg('');
 
-      setType(defaultType);
-      setAccountId(firstAcc);
-      setToAccountId(secondAcc);
-      setCategoryId(defaultType === 'transfer' ? '' : firstCat ? String(firstCat) : '');
-      setAmount('');
-      setDescription('');
-      setNotes('');
-      setTransactionDate(today);
-      setIdempotencyKey(
-        typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `tx-${Date.now()}`
-      );
+    if (editingTransaction) {
+      const txType = editingTransaction.type || 'expense';
+      setType(txType);
+      setAccountId(editingTransaction.account_id ? String(editingTransaction.account_id) : '');
+      setToAccountId(editingTransaction.to_account_id ? String(editingTransaction.to_account_id) : '');
+      setCategoryId(editingTransaction.category_id ? String(editingTransaction.category_id) : '');
+      setAmount(String(editingTransaction.amount || ''));
+      setDescription(editingTransaction.description || '');
+      setNotes(editingTransaction.notes || '');
+      setTransactionDate(editingTransaction.transaction_date || today);
+      setIdempotencyKey('');
+      return;
     }
-  }, [open, defaultType]);
+
+    const firstAcc = activeAccounts[0]?.id ? String(activeAccounts[0].id) : '';
+    const secondAcc = activeAccounts[1]?.id ? String(activeAccounts[1].id) : '';
+    const firstCat = categories.find((c) => c.type === defaultType)?.id;
+
+    setType(defaultType);
+    setAccountId(firstAcc);
+    setToAccountId(secondAcc);
+    setCategoryId(defaultType === 'transfer' ? '' : firstCat ? String(firstCat) : '');
+    setAmount('');
+    setDescription('');
+    setNotes('');
+    setTransactionDate(today);
+    setIdempotencyKey(
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `tx-${Date.now()}`
+    );
+  }, [open, defaultType, editingTransaction]);
 
   const filteredCategories = categories.filter((c) => c.type === type);
-  const selectedAccount = activeAccounts.find((a) => String(a.id) === String(accountId));
+  const selectedAccount = accounts.find((a) => String(a.id) === String(accountId));
 
   const handleTypeChange = (nextType) => {
     setType(nextType);
@@ -84,8 +99,12 @@ export function TransactionFormModal({
     setErrorMsg('');
 
     try {
-      const res = await fetch('/api/transactions', {
-        method: 'POST',
+      const isEdit = Boolean(editingTransaction);
+      const url = isEdit ? `/api/transactions/${editingTransaction.id}` : '/api/transactions';
+      const method = isEdit ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type,
@@ -96,13 +115,13 @@ export function TransactionFormModal({
           description,
           notes,
           transaction_date: transactionDate,
-          idempotency_key: idempotencyKey,
+          ...(isEdit ? {} : { idempotency_key: idempotencyKey }),
         }),
       });
 
       const payload = await res.json();
       if (!res.ok) {
-        setErrorMsg(payload.message || 'Gagal mencatat transaksi.');
+        setErrorMsg(payload.message || 'Gagal menyimpan transaksi.');
         return;
       }
 
@@ -119,9 +138,13 @@ export function TransactionFormModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Catat Transaksi Keluar / Masuk</DialogTitle>
+          <DialogTitle>
+            {editingTransaction ? 'Edit Transaksi Keluar / Masuk' : 'Catat Transaksi Keluar / Masuk'}
+          </DialogTitle>
           <DialogDescription>
-            Diproses secara atomik dengan TiDB Cloud row-level locking (`SELECT ... FOR UPDATE`).
+            {editingTransaction
+              ? 'Perubahan nominal, rekening, atau tipe akan menyesuaikan saldo secara atomik.'
+              : 'Diproses secara atomik dengan TiDB Cloud row-level locking (`SELECT ... FOR UPDATE`).'}
           </DialogDescription>
         </DialogHeader>
 
@@ -174,7 +197,7 @@ export function TransactionFormModal({
               </Select>
               {selectedAccount && (
                 <p className="text-xs text-muted-foreground">
-                  Saldo tersedia:{' '}
+                  Saldo saat ini:{' '}
                   <MoneyText amount={selectedAccount.balance} className="font-semibold text-slate-800" />
                 </p>
               )}
@@ -279,7 +302,7 @@ export function TransactionFormModal({
             </Button>
             <Button type="submit" disabled={submitting || activeAccounts.length === 0}>
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>Simpan Transaksi</span>
+              <span>{editingTransaction ? 'Simpan Perubahan' : 'Simpan Transaksi'}</span>
             </Button>
           </DialogFooter>
         </form>
