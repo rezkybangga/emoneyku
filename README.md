@@ -12,10 +12,11 @@ Aplikasi manajemen keuangan pribadi/bisnis berbasis **Next.js (App Router)**, **
 4. **Catat Keluar Masuk (`/transactions`)** — Pemasukan (`income`), Pengeluaran (`expense`), dan Transfer antar rekening (`transfer`) yang dieksekusi secara atomik di TiDB Cloud dengan `BEGIN` + `SELECT ... FOR UPDATE`, lengkap dengan **upload foto struk/bukti** (kompresi otomatis + pratinjau/unduh), serta aksi **Edit**, **Hapus**, dan **Batalkan/Reversal** yang menyesuaikan saldo otomatis.
 5. **Saldo & Masukkan Rekening (`/accounts`)** — Tambah rekening Bank, E-Wallet, Tunai, Kartu, atau Investasi beserta saldo awal.
 6. **Kategori (`/categories`)** — Kelola kategori Pemasukan & Pengeluaran secara terpisah.
-7. **Manajemen User & Role (`/users`)** — Khusus admin & superadmin: tambah/edit/hapus pengguna lengkap dengan **Role**, **No. Telp / WhatsApp**, dan **Alamat**, serta membuat **Role user baru**.
-8. **Panel Superadmin (`/superadmin`)** — Menu eksklusif khusus **Superadmin** (kedudukan tertinggi di atas Administrator) untuk memilih, memantau, dan mengelola data keuangan akun user lain, sedangkan akun non-superadmin terisolasi penuh pada datanya sendiri.
-9. **Pengaturan Aplikasi & Login (`/settings`)** — Khusus admin & superadmin: atur **Nama Aplikasi** (tampil di laman login & setelah login), subjudul, teks form login, footer, serta toggle registrasi & login demo.
-9. **Dukungan PWA (Android HP/Tablet & iPhone/iPad)** — Dapat diinstal ke layar utama (*Add to Home Screen* / *Install App*) dalam mode *standalone*, lengkap dengan ikon `192x192`, `512x512` (*maskable*), `apple-touch-icon` `180x180`, Service Worker (`public/sw.js`), halaman offline, dan *safe-area* iOS.
+7. **Manajemen User & Role (`/users`)** — Khusus **Superadmin** & **Administrator**: tambah/edit (nama, email, no. HP/WA, alamat, role), **reset password user**, dan buat **Role user baru** (`Administrator` tidak memiliki akses kontrol terhadap akun `Superadmin`).
+8. **Profil & Ganti Password (`/profile`)** — Setiap user hanya dapat memperbarui profil dan mereset kata sandi akunnya sendiri (kecuali `Administrator` dan `Superadmin` lewat Manajemen User).
+9. **Panel Superadmin (`/superadmin`)** — Menu eksklusif khusus **Superadmin** (kedudukan tertinggi di atas Administrator) untuk memilih, memantau, dan mengelola data keuangan akun user lain, sedangkan akun non-superadmin terisolasi penuh pada datanya sendiri.
+10. **Pengaturan Aplikasi & Login (`/settings`)** — Khusus admin & superadmin: atur **Nama Aplikasi** (tampil di laman login & setelah login), subjudul, teks form login, footer, serta toggle registrasi & login demo.
+11. **Dukungan PWA (Android HP/Tablet & iPhone/iPad)** — Dapat diinstal ke layar utama (*Add to Home Screen* / *Install App*) dalam mode *standalone*, lengkap dengan ikon `192x192`, `512x512` (*maskable*), `apple-touch-icon` `180x180`, Service Worker (`public/sw.js`), halaman offline, dan *safe-area* iOS.
 
 ---
 

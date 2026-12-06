@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CreditCard,
   Crown,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -26,6 +27,7 @@ export const NAV_ITEMS = [
   { label: 'Catat Keluar Masuk', href: '/transactions', icon: ArrowLeftRight },
   { label: 'Saldo & Rekening', href: '/accounts', icon: CreditCard },
   { label: 'Kategori', href: '/categories', icon: Tags },
+  { label: 'Profil & Password', href: '/profile', icon: KeyRound },
 ];
 
 export const ADMIN_NAV_ITEMS = [

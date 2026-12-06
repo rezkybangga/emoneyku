@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  KeyRound,
   Loader2,
   MapPin,
   Pencil,
   Phone,
-  Plus,
   Shield,
   Trash2,
   UserPlus,
@@ -58,6 +58,14 @@ export default function UsersPage() {
   const [roleDesc, setRoleDesc] = useState('');
   const [roleSubmitting, setRoleSubmitting] = useState(false);
   const [roleError, setRoleError] = useState('');
+
+  // Reset password dialog state
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [resetTargetUser, setResetTargetUser] = useState(null);
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [resetSubmitting, setResetSubmitting] = useState(false);
+  const [resetError, setResetError] = useState('');
 
   const loadData = useCallback(async () => {
     try {
@@ -208,6 +216,44 @@ export default function UsersPage() {
     await loadData();
   };
 
+  const openResetPassword = (u) => {
+    setResetTargetUser(u);
+    setResetNewPassword('');
+    setResetConfirmPassword('');
+    setResetError('');
+    setResetDialogOpen(true);
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (resetNewPassword !== resetConfirmPassword) {
+      setResetError('Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+
+    setResetSubmitting(true);
+    setResetError('');
+    try {
+      const res = await fetch(`/api/users/${resetTargetUser.id}/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          new_password: resetNewPassword,
+          confirm_password: resetConfirmPassword,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setResetError(json.message || 'Gagal mereset kata sandi.');
+        return;
+      }
+      setResetDialogOpen(false);
+      setFlash({ success: json.message });
+    } finally {
+      setResetSubmitting(false);
+    }
+  };
+
   if (loading && !currentUser) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -290,9 +336,17 @@ export default function UsersPage() {
                         <span>{u.address || '-'}</span>
                       </p>
                     </div>
-                    <div className="flex items-center justify-end gap-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                       <Button variant="outline" size="sm" onClick={() => openEditUser(u)}>
                         <Pencil className="h-3.5 w-3.5" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-amber-200 text-amber-800 hover:bg-amber-50"
+                        onClick={() => openResetPassword(u)}
+                      >
+                        <KeyRound className="h-3.5 w-3.5" /> Reset Sandi
                       </Button>
                       {u.id !== currentUser?.id && (
                         <Button
@@ -329,7 +383,15 @@ export default function UsersPage() {
                           <p className="text-xs text-muted-foreground">{u.email}</p>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={u.role === 'admin' ? 'default' : 'secondary'}>
+                          <Badge
+                            variant={
+                              u.role === 'superadmin'
+                                ? 'warning'
+                                : u.role === 'admin'
+                                  ? 'default'
+                                  : 'secondary'
+                            }
+                          >
                             {u.role_name}
                           </Badge>
                         </TableCell>
@@ -341,8 +403,22 @@ export default function UsersPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="inline-flex items-center gap-1">
-                            <Button variant="ghost" size="sm" onClick={() => openEditUser(u)}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => openEditUser(u)}
+                              title="Edit profil, email, no HP, role"
+                            >
                               <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-amber-700 hover:bg-amber-50"
+                              onClick={() => openResetPassword(u)}
+                              title="Reset kata sandi user ini"
+                            >
+                              <KeyRound className="h-4 w-4" />
                             </Button>
                             {u.id !== currentUser?.id && (
                               <Button
@@ -350,6 +426,7 @@ export default function UsersPage() {
                                 size="sm"
                                 className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                                 onClick={() => handleDeleteUser(u)}
+                                title="Hapus user"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -577,6 +654,63 @@ export default function UsersPage() {
               <Button type="submit" disabled={roleSubmitting}>
                 {roleSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>Simpan Role</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Reset Password User */}
+      <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-amber-600" />
+              <span>Reset Kata Sandi User</span>
+            </DialogTitle>
+            <DialogDescription>
+              Atur kata sandi baru untuk <strong>{resetTargetUser?.name}</strong> ({resetTargetUser?.email}).
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            {resetError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {resetError}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="rp-new">Kata Sandi Baru</Label>
+              <Input
+                id="rp-new"
+                type="password"
+                placeholder="Minimal 8 karakter"
+                value={resetNewPassword}
+                onChange={(e) => setResetNewPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="rp-confirm">Konfirmasi Kata Sandi Baru</Label>
+              <Input
+                id="rp-confirm"
+                type="password"
+                placeholder="Ulangi kata sandi baru"
+                value={resetConfirmPassword}
+                onChange={(e) => setResetConfirmPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="outline" onClick={() => setResetDialogOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={resetSubmitting}>
+                {resetSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>Reset Kata Sandi</span>
               </Button>
             </DialogFooter>
           </form>
