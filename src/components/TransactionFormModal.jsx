@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
   Camera,
+  Image as ImageIcon,
   Loader2,
   Trash2,
+  X,
 } from 'lucide-react';
-import { compressReceiptImage } from '@/lib/image';
+import { captureVideoFrameAsReceipt, compressReceiptImage } from '@/lib/image';
 import { cn, formatIDR } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,6 +45,11 @@ export function TransactionFormModal({
   const activeAccounts = accounts.filter((a) => a.is_active);
   const today = new Date().toISOString().slice(0, 10);
 
+  const galleryInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+
   const [type, setType] = useState(defaultType);
   const [accountId, setAccountId] = useState('');
   const [toAccountId, setToAccountId] = useState('');
@@ -57,12 +64,25 @@ export function TransactionFormModal({
   const [receiptSizeKB, setReceiptSizeKB] = useState(null);
   const [receiptModified, setReceiptModified] = useState(false);
   const [loadingReceipt, setLoadingReceipt] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  };
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      stopCameraStream();
+      return;
+    }
+
     setErrorMsg('');
     setReceiptPreview(null);
     setReceiptSizeKB(null);
@@ -114,6 +134,14 @@ export function TransactionFormModal({
     );
   }, [open, defaultType, editingTransaction]);
 
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
   const filteredCategories = categories.filter((c) => c.type === type);
   const selectedAccount = accounts.find((a) => String(a.id) === String(accountId));
 
@@ -139,6 +167,46 @@ export function TransactionFormModal({
       setErrorMsg(err.message || 'Gagal memproses foto struk.');
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleOpenDirectCamera = async () => {
+    setErrorMsg('');
+    const isMobile =
+      typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (isMobile || !navigator?.mediaDevices?.getUserMedia) {
+      cameraInputRef.current?.click();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 50);
+    } catch {
+      cameraInputRef.current?.click();
+    }
+  };
+
+  const handleSnapWebcam = () => {
+    try {
+      const result = captureVideoFrameAsReceipt(videoRef.current);
+      setReceiptPreview(result.dataUrl);
+      setReceiptSizeKB(result.sizeKB);
+      setReceiptModified(true);
+      stopCameraStream();
+    } catch (err) {
+      setErrorMsg(err.message || 'Gagal mengambil gambar dari kamera.');
     }
   };
 
@@ -188,6 +256,7 @@ export function TransactionFormModal({
         return;
       }
 
+      stopCameraStream();
       onOpenChange(false);
       if (onSuccess) await onSuccess(payload.message);
     } catch {
@@ -359,68 +428,132 @@ export function TransactionFormModal({
             />
           </div>
 
-          {/* Upload Foto Struk */}
+          {/* Hidden Inputs: 1 untuk Galeri/File, 1 untuk Kamera HP */}
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={handleReceiptSelect}
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handleReceiptSelect}
+          />
+
+          {/* Upload Foto Struk: Pilih Galeri atau Foto Langsung */}
           <div className="space-y-2">
             <Label>Foto Struk / Bukti Transfer (Opsional)</Label>
-            {loadingReceipt ? (
+
+            {cameraOpen ? (
+              <div className="space-y-2.5 rounded-xl border bg-slate-950 p-3 text-white">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="max-h-56 w-full rounded-lg bg-black object-cover"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-slate-300 hover:bg-slate-800 hover:text-white"
+                    onClick={stopCameraStream}
+                  >
+                    <X className="h-4 w-4" /> Batal
+                  </Button>
+                  <Button type="button" size="sm" onClick={handleSnapWebcam}>
+                    <Camera className="h-4 w-4" /> Ambil Foto Sekarang
+                  </Button>
+                </div>
+              </div>
+            ) : loadingReceipt ? (
               <div className="flex items-center gap-2 rounded-xl border border-dashed p-4 text-xs text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
                 <span>Memuat foto struk tersimpan...</span>
               </div>
             ) : receiptPreview ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border bg-slate-50 p-2.5">
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={receiptPreview}
-                    alt="Pratinjau foto struk"
-                    className="h-14 w-14 shrink-0 rounded-lg border object-cover bg-white"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-800 truncate">Foto struk terlampir</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {receiptSizeKB ? `Terkompresi (${receiptSizeKB} KB)` : 'Siap disimpan ke TiDB'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <label className="cursor-pointer rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100">
-                    Ganti
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={handleReceiptSelect}
+              <div className="space-y-2 rounded-xl border bg-slate-50 p-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={receiptPreview}
+                      alt="Pratinjau foto struk"
+                      className="h-14 w-14 shrink-0 rounded-lg border object-cover bg-white"
                     />
-                  </label>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-800 truncate">Foto struk terlampir</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {receiptSizeKB ? `Terkompresi (${receiptSizeKB} KB)` : 'Siap disimpan'}
+                      </p>
+                    </div>
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-rose-600 hover:bg-rose-50"
+                    className="h-8 px-2 text-rose-600 hover:bg-rose-50 shrink-0"
                     onClick={handleRemoveReceipt}
                     title="Hapus foto struk"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="bg-white text-xs"
+                    onClick={() => galleryInputRef.current?.click()}
+                  >
+                    <ImageIcon className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Ganti dari Galeri</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="bg-white text-xs"
+                    onClick={handleOpenDirectCamera}
+                  >
+                    <Camera className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Foto Ulang</span>
+                  </Button>
+                </div>
               </div>
             ) : (
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-4 text-center transition-colors hover:border-emerald-400 hover:bg-emerald-50/40">
-                <Camera className="h-5 w-5 text-emerald-600" />
-                <span className="text-xs font-medium text-slate-700">
-                  Pilih Foto Struk atau Ambil dari Kamera
-                </span>
-                <span className="text-[11px] text-muted-foreground">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 space-y-2.5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 bg-white justify-center gap-2 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50"
+                    onClick={() => galleryInputRef.current?.click()}
+                  >
+                    <ImageIcon className="h-4 w-4 text-emerald-600" />
+                    <span className="text-xs font-semibold">Pilih dari Galeri</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 bg-white justify-center gap-2 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50"
+                    onClick={handleOpenDirectCamera}
+                  >
+                    <Camera className="h-4 w-4 text-emerald-600" />
+                    <span className="text-xs font-semibold">Foto Langsung</span>
+                  </Button>
+                </div>
+                <p className="text-center text-[11px] text-muted-foreground">
                   JPG, PNG, WEBP • Dikompresi otomatis sebelum diunggah
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  capture="environment"
-                  className="hidden"
-                  onChange={handleReceiptSelect}
-                />
-              </label>
+                </p>
+              </div>
             )}
           </div>
 
