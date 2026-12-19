@@ -55,6 +55,7 @@ export async function ensureExtendedSchema(pool) {
         year SMALLINT UNSIGNED NULL,
         current_odometer INT UNSIGNED NULL,
         notes TEXT NULL,
+        image_data MEDIUMTEXT NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_vehicles_user (user_id)
@@ -72,6 +73,7 @@ export async function ensureExtendedSchema(pool) {
         workshop VARCHAR(120) NULL,
         cost DECIMAL(15,2) NOT NULL DEFAULT 0.00,
         notes TEXT NULL,
+        receipt_image MEDIUMTEXT NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_vsl_user_vehicle (user_id, vehicle_id),
@@ -123,6 +125,26 @@ export async function ensureExtendedSchema(pool) {
     const existingTxCols = new Set(txCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
     if (!existingTxCols.has('receipt_image')) {
       await pool.execute('ALTER TABLE transactions ADD COLUMN receipt_image MEDIUMTEXT NULL AFTER notes');
+    }
+
+    const [vehCols] = await pool.execute(
+      `SELECT COLUMN_NAME
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicles'`
+    );
+    const existingVehCols = new Set(vehCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
+    if (!existingVehCols.has('image_data')) {
+      await pool.execute('ALTER TABLE vehicles ADD COLUMN image_data MEDIUMTEXT NULL AFTER notes');
+    }
+
+    const [vslCols] = await pool.execute(
+      `SELECT COLUMN_NAME
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicle_service_logs'`
+    );
+    const existingVslCols = new Set(vslCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
+    if (!existingVslCols.has('receipt_image')) {
+      await pool.execute('ALTER TABLE vehicle_service_logs ADD COLUMN receipt_image MEDIUMTEXT NULL AFTER notes');
     }
 
     for (const [slug, name, description, isSystem] of DEFAULT_ROLES) {

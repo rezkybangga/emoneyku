@@ -10,6 +10,18 @@ function parseOptionalInt(val) {
   return Math.round(n);
 }
 
+function sanitizeImageData(val) {
+  if (val === null || val === '') return null;
+  const str = String(val);
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(str)) {
+    throw new Error('Format foto nota harus JPG, PNG, atau WEBP.');
+  }
+  if (str.length > 3_500_000) {
+    throw new Error('Ukuran foto nota terlalu besar setelah kompresi.');
+  }
+  return str;
+}
+
 export async function PUT(request, { params }) {
   const ctx = await getEffectiveContext();
   if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -40,12 +52,29 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ message: 'Kendaraan tidak ditemukan.' }, { status: 404 });
     }
 
-    const [res] = await pool.execute(
-      `UPDATE vehicle_service_logs
-       SET vehicle_id = ?, service_name = ?, service_date = ?, odometer = ?, workshop = ?, cost = ?, notes = ?, updated_at = UTC_TIMESTAMP()
-       WHERE id = ? AND user_id = ?`,
-      [vehicleId, serviceName, serviceDate, odometer, workshop, cost, notes, id, ctx.effectiveUserId]
-    );
+    const hasReceiptField = Object.prototype.hasOwnProperty.call(body, 'receipt_image');
+    let receiptImage = null;
+    if (hasReceiptField) {
+      try {
+        receiptImage = sanitizeImageData(body.receipt_image);
+      } catch (imgErr) {
+        return NextResponse.json({ message: imgErr.message }, { status: 400 });
+      }
+    }
+
+    const [res] = hasReceiptField
+      ? await pool.execute(
+          `UPDATE vehicle_service_logs
+           SET vehicle_id = ?, service_name = ?, service_date = ?, odometer = ?, workshop = ?, cost = ?, notes = ?, receipt_image = ?, updated_at = UTC_TIMESTAMP()
+           WHERE id = ? AND user_id = ?`,
+          [vehicleId, serviceName, serviceDate, odometer, workshop, cost, notes, receiptImage, id, ctx.effectiveUserId]
+        )
+      : await pool.execute(
+          `UPDATE vehicle_service_logs
+           SET vehicle_id = ?, service_name = ?, service_date = ?, odometer = ?, workshop = ?, cost = ?, notes = ?, updated_at = UTC_TIMESTAMP()
+           WHERE id = ? AND user_id = ?`,
+          [vehicleId, serviceName, serviceDate, odometer, workshop, cost, notes, id, ctx.effectiveUserId]
+        );
 
     if (res.affectedRows === 0) {
       return NextResponse.json({ message: 'Riwayat servis tidak ditemukan.' }, { status: 404 });

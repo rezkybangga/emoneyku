@@ -10,6 +10,18 @@ function parseOptionalInt(val) {
   return Math.round(n);
 }
 
+function sanitizeImageData(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const str = String(val);
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(str)) {
+    throw new Error('Format foto nota harus JPG, PNG, atau WEBP.');
+  }
+  if (str.length > 3_500_000) {
+    throw new Error('Ukuran foto nota terlalu besar setelah kompresi.');
+  }
+  return str;
+}
+
 export async function POST(request) {
   const ctx = await getEffectiveContext();
   if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -23,6 +35,12 @@ export async function POST(request) {
     const workshop = body.workshop ? String(body.workshop).trim() : null;
     const cost = Number(body.cost || 0);
     const notes = body.notes ? String(body.notes).trim() : null;
+    let receiptImage = null;
+    try {
+      receiptImage = sanitizeImageData(body.receipt_image);
+    } catch (imgErr) {
+      return NextResponse.json({ message: imgErr.message }, { status: 400 });
+    }
 
     if (!vehicleId || !Number.isFinite(vehicleId)) {
       return NextResponse.json({ message: 'Pilih kendaraan terlebih dahulu.' }, { status: 400 });
@@ -49,9 +67,9 @@ export async function POST(request) {
     }
 
     const [res] = await pool.execute(
-      `INSERT INTO vehicle_service_logs (user_id, vehicle_id, service_name, service_date, odometer, workshop, cost, notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [ctx.effectiveUserId, vehicleId, serviceName, serviceDate, odometer, workshop, cost, notes]
+      `INSERT INTO vehicle_service_logs (user_id, vehicle_id, service_name, service_date, odometer, workshop, cost, notes, receipt_image, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [ctx.effectiveUserId, vehicleId, serviceName, serviceDate, odometer, workshop, cost, notes, receiptImage]
     );
 
     const prevOdo = vRows[0].current_odometer !== null ? Number(vRows[0].current_odometer) : 0;

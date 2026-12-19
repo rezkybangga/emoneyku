@@ -13,6 +13,18 @@ function parseOptionalInt(val) {
   return Math.round(n);
 }
 
+function sanitizeImageData(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const str = String(val);
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(str)) {
+    throw new Error('Format foto nota harus JPG, PNG, atau WEBP.');
+  }
+  if (str.length > 3_500_000) {
+    throw new Error('Ukuran foto nota terlalu besar setelah kompresi.');
+  }
+  return str;
+}
+
 export async function PUT(request, { params }) {
   const ctx = await getEffectiveContext();
   if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -56,6 +68,13 @@ export async function PUT(request, { params }) {
               : null;
         const workshop = body.workshop ? String(body.workshop).trim() : null;
         const notes = body.notes ? String(body.notes).trim() : plan.notes || null;
+        let receiptImage = null;
+        try {
+          receiptImage = sanitizeImageData(body.receipt_image);
+        } catch (imgErr) {
+          await conn.rollback();
+          return NextResponse.json({ message: imgErr.message }, { status: 400 });
+        }
 
         if (!Number.isFinite(actualCost) || actualCost < 0) {
           await conn.rollback();
@@ -71,8 +90,8 @@ export async function PUT(request, { params }) {
 
         await conn.execute(
           `INSERT INTO vehicle_service_logs
-            (user_id, vehicle_id, service_name, service_date, odometer, workshop, cost, notes, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+            (user_id, vehicle_id, service_name, service_date, odometer, workshop, cost, notes, receipt_image, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
           [
             ctx.effectiveUserId,
             Number(plan.vehicle_id),
@@ -82,6 +101,7 @@ export async function PUT(request, { params }) {
             workshop,
             actualCost,
             notes,
+            receiptImage,
           ]
         );
 

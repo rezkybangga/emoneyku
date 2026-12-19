@@ -8,16 +8,20 @@ import {
   Car,
   CheckCircle2,
   ClipboardList,
+  Download,
   Gauge,
+  Image as ImageIcon,
   Loader2,
   MapPin,
   Pencil,
   Plus,
+  Receipt,
   Trash2,
   Wallet,
   Wrench,
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
+import { ImageUploadField } from '@/components/ImageUploadField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -108,6 +112,8 @@ export default function VehiclesPage() {
   const [vYear, setVYear] = useState('');
   const [vOdometer, setVOdometer] = useState('');
   const [vNotes, setVNotes] = useState('');
+  const [vImage, setVImage] = useState(null);
+  const [vImageModified, setVImageModified] = useState(false);
   const [vSubmitting, setVSubmitting] = useState(false);
   const [vError, setVError] = useState('');
 
@@ -121,6 +127,9 @@ export default function VehiclesPage() {
   const [lWorkshop, setLWorkshop] = useState('');
   const [lCost, setLCost] = useState('');
   const [lNotes, setLNotes] = useState('');
+  const [lReceipt, setLReceipt] = useState(null);
+  const [lReceiptModified, setLReceiptModified] = useState(false);
+  const [lReceiptLoading, setLReceiptLoading] = useState(false);
   const [lSubmitting, setLSubmitting] = useState(false);
   const [lError, setLError] = useState('');
 
@@ -146,8 +155,18 @@ export default function VehiclesPage() {
   const [cOdometer, setCOdometer] = useState('');
   const [cWorkshop, setCWorkshop] = useState('');
   const [cNotes, setCNotes] = useState('');
+  const [cReceipt, setCReceipt] = useState(null);
   const [cSubmitting, setCSubmitting] = useState(false);
   const [cError, setCError] = useState('');
+
+  // Dialog: Pratinjau Foto Kendaraan / Nota Servis
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewTitle, setPreviewTitle] = useState('');
+  const [previewSubtitle, setPreviewSubtitle] = useState('');
+  const [previewImage, setPreviewImage] = useState(null);
+  const [previewFilename, setPreviewFilename] = useState('foto.jpg');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState('');
 
   const loadData = useCallback(async () => {
     try {
@@ -221,6 +240,8 @@ export default function VehiclesPage() {
     setVYear('');
     setVOdometer('');
     setVNotes('');
+    setVImage(null);
+    setVImageModified(false);
     setVehicleDialogOpen(true);
   };
 
@@ -234,6 +255,8 @@ export default function VehiclesPage() {
     setVYear(v.year !== null ? String(v.year) : '');
     setVOdometer(v.current_odometer !== null ? String(v.current_odometer) : '');
     setVNotes(v.notes || '');
+    setVImage(v.image_data || null);
+    setVImageModified(false);
     setVehicleDialogOpen(true);
   };
 
@@ -244,18 +267,22 @@ export default function VehiclesPage() {
     try {
       const url = editingVehicle ? `/api/vehicles/${editingVehicle.id}` : '/api/vehicles';
       const method = editingVehicle ? 'PUT' : 'POST';
+      const payload = {
+        category: vCategory,
+        name: vName,
+        brand: vBrand,
+        plate_number: vPlate,
+        year: vYear === '' ? null : Number(vYear),
+        current_odometer: vOdometer === '' ? null : Number(vOdometer),
+        notes: vNotes,
+      };
+      if (!editingVehicle || vImageModified) {
+        payload.image_data = vImage;
+      }
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category: vCategory,
-          name: vName,
-          brand: vBrand,
-          plate_number: vPlate,
-          year: vYear === '' ? null : Number(vYear),
-          current_odometer: vOdometer === '' ? null : Number(vOdometer),
-          notes: vNotes,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -308,6 +335,9 @@ export default function VehiclesPage() {
     setLWorkshop('');
     setLCost('');
     setLNotes('');
+    setLReceipt(null);
+    setLReceiptModified(false);
+    setLReceiptLoading(false);
     setLogDialogOpen(true);
   };
 
@@ -321,7 +351,20 @@ export default function VehiclesPage() {
     setLWorkshop(log.workshop || '');
     setLCost(String(log.cost ?? ''));
     setLNotes(log.notes || '');
+    setLReceipt(null);
+    setLReceiptModified(false);
+    setLReceiptLoading(Boolean(log.has_receipt));
     setLogDialogOpen(true);
+
+    if (log.has_receipt) {
+      fetch(`/api/vehicles/services/${log.id}/receipt`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (json?.receipt_image) setLReceipt(json.receipt_image);
+        })
+        .catch(() => {})
+        .finally(() => setLReceiptLoading(false));
+    }
   };
 
   const handleSaveLog = async (e) => {
@@ -333,18 +376,22 @@ export default function VehiclesPage() {
         ? `/api/vehicles/services/${editingLog.id}`
         : '/api/vehicles/services';
       const method = editingLog ? 'PUT' : 'POST';
+      const payload = {
+        vehicle_id: Number(lVehicleId),
+        service_name: lServiceName,
+        service_date: lServiceDate,
+        odometer: lOdometer === '' ? null : Number(lOdometer),
+        workshop: lWorkshop,
+        cost: lCost === '' ? 0 : Number(lCost),
+        notes: lNotes,
+      };
+      if (!editingLog || lReceiptModified) {
+        payload.receipt_image = lReceipt;
+      }
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          vehicle_id: Number(lVehicleId),
-          service_name: lServiceName,
-          service_date: lServiceDate,
-          odometer: lOdometer === '' ? null : Number(lOdometer),
-          workshop: lWorkshop,
-          cost: lCost === '' ? 0 : Number(lCost),
-          notes: lNotes,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -465,6 +512,7 @@ export default function VehiclesPage() {
     setCOdometer(plan.target_odometer !== null ? String(plan.target_odometer) : '');
     setCWorkshop('');
     setCNotes(plan.notes || '');
+    setCReceipt(null);
     setCompleteDialogOpen(true);
   };
 
@@ -484,6 +532,7 @@ export default function VehiclesPage() {
           odometer: cOdometer === '' ? null : Number(cOdometer),
           workshop: cWorkshop,
           notes: cNotes,
+          receipt_image: cReceipt,
         }),
       });
       const json = await res.json();
@@ -496,6 +545,47 @@ export default function VehiclesPage() {
       await loadData();
     } finally {
       setCSubmitting(false);
+    }
+  };
+
+  const openVehicleImagePreview = (v) => {
+    if (!v.image_data) return;
+    setPreviewTitle(`Foto Kendaraan — ${v.name}`);
+    setPreviewSubtitle(
+      [v.category === 'car' ? 'Mobil' : 'Sepeda Motor', v.brand, v.plate_number, v.year]
+        .filter(Boolean)
+        .join(' • ')
+    );
+    setPreviewImage(v.image_data);
+    setPreviewFilename(`kendaraan-${v.id}.jpg`);
+    setPreviewError('');
+    setPreviewLoading(false);
+    setPreviewOpen(true);
+  };
+
+  const openServiceReceiptPreview = async (log) => {
+    setPreviewTitle(`Nota Servis — ${log.service_name}`);
+    setPreviewSubtitle(
+      `${log.vehicle_name} • ${formatDateID(log.service_date)} • ${formatIDR(log.cost)}`
+    );
+    setPreviewImage(null);
+    setPreviewFilename(`nota-servis-${log.id}.jpg`);
+    setPreviewError('');
+    setPreviewLoading(true);
+    setPreviewOpen(true);
+
+    try {
+      const res = await fetch(`/api/vehicles/services/${log.id}/receipt`, { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.receipt_image) {
+        setPreviewError('Foto nota servis tidak ditemukan.');
+      } else {
+        setPreviewImage(json.receipt_image);
+      }
+    } catch {
+      setPreviewError('Gagal memuat foto nota servis.');
+    } finally {
+      setPreviewLoading(false);
     }
   };
 
@@ -732,7 +822,25 @@ export default function VehiclesPage() {
                     const lastLog = vLogs[0] || null;
 
                     return (
-                      <Card key={v.id} className="flex flex-col justify-between">
+                      <Card key={v.id} className="flex flex-col justify-between overflow-hidden">
+                        {v.image_data && (
+                          <button
+                            type="button"
+                            onClick={() => openVehicleImagePreview(v)}
+                            className="group relative h-40 w-full overflow-hidden border-b bg-muted/40 text-left"
+                            title="Klik untuk perbesar foto kendaraan"
+                          >
+                            <img
+                              src={v.image_data}
+                              alt={v.name}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                              <ImageIcon className="h-3 w-3" />
+                              <span>Lihat Foto</span>
+                            </span>
+                          </button>
+                        )}
                         <CardHeader className="pb-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="space-y-1.5 min-w-0">
@@ -915,6 +1023,19 @@ export default function VehiclesPage() {
                               </span>
                             </div>
                             <div className="flex items-center gap-1">
+                              {log.has_receipt && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-8 gap-1 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
+                                  onClick={() => openServiceReceiptPreview(log)}
+                                  title="Lihat foto nota servis"
+                                >
+                                  <Receipt className="h-3.5 w-3.5" />
+                                  <span>Nota</span>
+                                </Button>
+                              )}
                               <Button
                                 type="button"
                                 size="icon"
@@ -1081,7 +1202,7 @@ export default function VehiclesPage() {
 
       {/* DIALOG 1: TAMBAH / EDIT KENDARAAN */}
       <Dialog open={vehicleDialogOpen} onOpenChange={setVehicleDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingVehicle ? 'Edit Data Kendaraan' : 'Tambah Kendaraan Baru'}
@@ -1196,6 +1317,17 @@ export default function VehiclesPage() {
                 onChange={(e) => setVNotes(e.target.value)}
               />
             </div>
+
+            <ImageUploadField
+              label="Foto Kendaraan (Opsional)"
+              helperText="Upload foto Mobil atau Sepeda Motor dari galeri / kamera"
+              value={vImage}
+              onChange={(dataUrl) => {
+                setVImage(dataUrl);
+                setVImageModified(true);
+              }}
+              onError={setVError}
+            />
 
             <DialogFooter>
               <Button
@@ -1329,6 +1461,18 @@ export default function VehiclesPage() {
                 onChange={(e) => setLNotes(e.target.value)}
               />
             </div>
+
+            <ImageUploadField
+              label="Foto Nota / Bukti Servis (Opsional)"
+              helperText="Upload nota bengkel dari galeri atau foto langsung dengan kamera"
+              value={lReceipt}
+              loading={lReceiptLoading}
+              onChange={(dataUrl) => {
+                setLReceipt(dataUrl);
+                setLReceiptModified(true);
+              }}
+              onError={setLError}
+            />
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setLogDialogOpen(false)}>
@@ -1491,7 +1635,7 @@ export default function VehiclesPage() {
 
       {/* DIALOG 4: SELESAIKAN PLAN & CATAT KE RIWAYAT */}
       <Dialog open={completeDialogOpen} onOpenChange={setCompleteDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Tandai Servis Selesai</DialogTitle>
             <DialogDescription>
@@ -1563,6 +1707,14 @@ export default function VehiclesPage() {
               />
             </div>
 
+            <ImageUploadField
+              label="Foto Nota Servis (Opsional)"
+              helperText="Lampirkan foto nota bengkel jika ada"
+              value={cReceipt}
+              onChange={setCReceipt}
+              onError={setCError}
+            />
+
             <DialogFooter>
               <Button
                 type="button"
@@ -1577,6 +1729,47 @@ export default function VehiclesPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* DIALOG 5: PRATINJAU FOTO KENDARAAN / NOTA SERVIS */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="sm:max-w-[560px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <span className="truncate">{previewTitle || 'Pratinjau Foto'}</span>
+            </DialogTitle>
+            {previewSubtitle && <DialogDescription>{previewSubtitle}</DialogDescription>}
+          </DialogHeader>
+
+          <div className="flex min-h-[240px] items-center justify-center rounded-xl border bg-muted/40 p-3">
+            {previewLoading ? (
+              <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+            ) : previewError ? (
+              <p className="text-sm text-rose-600 dark:text-rose-400">{previewError}</p>
+            ) : previewImage ? (
+              <img
+                src={previewImage}
+                alt={previewTitle || 'Pratinjau foto'}
+                className="max-h-[60vh] w-auto rounded-lg object-contain shadow-sm"
+              />
+            ) : null}
+          </div>
+
+          <DialogFooter>
+            {previewImage && (
+              <Button variant="outline" asChild>
+                <a href={previewImage} download={previewFilename}>
+                  <Download className="h-4 w-4" />
+                  <span>Unduh Foto</span>
+                </a>
+              </Button>
+            )}
+            <Button type="button" onClick={() => setPreviewOpen(false)}>
+              Tutup
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </AppLayout>

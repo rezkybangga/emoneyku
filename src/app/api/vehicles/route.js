@@ -14,6 +14,18 @@ function parseOptionalInt(val) {
   return Math.round(n);
 }
 
+function sanitizeImageData(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const str = String(val);
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(str)) {
+    throw new Error('Format gambar harus JPG, PNG, atau WEBP.');
+  }
+  if (str.length > 3_500_000) {
+    throw new Error('Ukuran gambar terlalu besar setelah kompresi.');
+  }
+  return str;
+}
+
 export async function GET() {
   const ctx = await getEffectiveContext();
   if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -23,7 +35,7 @@ export async function GET() {
     await ensureExtendedSchema(pool);
 
     const [vehicleRows] = await pool.execute(
-      `SELECT id, category, name, brand, plate_number, year, current_odometer, notes, created_at, updated_at
+      `SELECT id, category, name, brand, plate_number, year, current_odometer, notes, image_data, created_at, updated_at
        FROM vehicles
        WHERE user_id = ?
        ORDER BY created_at DESC, id DESC`,
@@ -31,7 +43,9 @@ export async function GET() {
     );
 
     const [logRows] = await pool.execute(
-      `SELECT l.id, l.vehicle_id, l.service_name, l.service_date, l.odometer, l.workshop, l.cost, l.notes, l.created_at,
+      `SELECT l.id, l.vehicle_id, l.service_name, l.service_date, l.odometer, l.workshop, l.cost, l.notes,
+              (l.receipt_image IS NOT NULL AND l.receipt_image <> '') AS has_receipt,
+              l.created_at,
               v.name AS vehicle_name, v.category AS vehicle_category, v.plate_number AS vehicle_plate
        FROM vehicle_service_logs l
        INNER JOIN vehicles v ON v.id = l.vehicle_id AND v.user_id = l.user_id
@@ -68,6 +82,7 @@ export async function GET() {
       vehicle_id: Number(l.vehicle_id),
       odometer: l.odometer !== null ? Number(l.odometer) : null,
       cost: Number(l.cost || 0),
+      has_receipt: Boolean(l.has_receipt),
     }));
 
     const servicePlans = planRows.map((p) => ({
@@ -120,6 +135,12 @@ export async function POST(request) {
     const year = parseOptionalInt(body.year);
     const currentOdometer = parseOptionalInt(body.current_odometer);
     const notes = body.notes ? String(body.notes).trim() : null;
+    let imageData = null;
+    try {
+      imageData = sanitizeImageData(body.image_data);
+    } catch (imgErr) {
+      return NextResponse.json({ message: imgErr.message }, { status: 400 });
+    }
 
     if (!VALID_CATEGORIES.includes(category)) {
       return NextResponse.json({ message: 'Kategori kendaraan harus Mobil atau Sepeda Motor.' }, { status: 400 });
@@ -135,9 +156,9 @@ export async function POST(request) {
     await ensureExtendedSchema(pool);
 
     const [res] = await pool.execute(
-      `INSERT INTO vehicles (user_id, category, name, brand, plate_number, year, current_odometer, notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [ctx.effectiveUserId, category, name, brand, plateNumber, year, currentOdometer, notes]
+      `INSERT INTO vehicles (user_id, category, name, brand, plate_number, year, current_odometer, notes, image_data, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [ctx.effectiveUserId, category, name, brand, plateNumber, year, currentOdometer, notes, imageData]
     );
 
     return NextResponse.json(
