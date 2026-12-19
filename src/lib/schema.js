@@ -93,10 +93,27 @@ export async function ensureExtendedSchema(pool) {
         priority VARCHAR(20) NOT NULL DEFAULT 'normal',
         status VARCHAR(20) NOT NULL DEFAULT 'planned',
         notes TEXT NULL,
+        last_notified_date DATE NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_vsp_user_vehicle (user_id, vehicle_id),
         INDEX idx_vsp_status (status)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await pool.execute(`
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        user_id BIGINT UNSIGNED NOT NULL,
+        endpoint TEXT NOT NULL,
+        endpoint_hash CHAR(64) NOT NULL,
+        p256dh VARCHAR(255) NOT NULL,
+        auth VARCHAR(255) NOT NULL,
+        user_agent VARCHAR(255) NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_push_user_endpoint (user_id, endpoint_hash),
+        INDEX idx_push_user (user_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 
@@ -158,6 +175,16 @@ export async function ensureExtendedSchema(pool) {
     const existingAccCols = new Set(accCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
     if (!existingAccCols.has('account_holder')) {
       await pool.execute('ALTER TABLE accounts ADD COLUMN account_holder VARCHAR(120) NULL AFTER account_number');
+    }
+
+    const [vspCols] = await pool.execute(
+      `SELECT COLUMN_NAME
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicle_service_plans'`
+    );
+    const existingVspCols = new Set(vspCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
+    if (!existingVspCols.has('last_notified_date')) {
+      await pool.execute('ALTER TABLE vehicle_service_plans ADD COLUMN last_notified_date DATE NULL AFTER notes');
     }
 
     for (const [slug, name, description, isSystem] of DEFAULT_ROLES) {

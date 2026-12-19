@@ -1,4 +1,4 @@
-const CACHE_NAME = 'emoneyku-pwa-v1';
+const CACHE_NAME = 'emoneyku-pwa-v2';
 const STATIC_ASSETS = [
   '/offline.html',
   '/favicon.png',
@@ -68,4 +68,58 @@ self.addEventListener('fetch', (event) => {
       })
     );
   }
+});
+
+// Web Push Notification handler (Android & iOS 16.4+ PWA)
+self.addEventListener('push', (event) => {
+  let data = {
+    title: 'emoneyku — Pengingat Servis',
+    body: 'Ada jadwal rencana servis kendaraan yang perlu dicek.',
+    url: '/vehicles',
+    tag: 'emoneyku-reminder',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      data = { ...data, ...parsed };
+    } catch {
+      const text = event.data.text();
+      if (text) data.body = text;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: data.icon || '/icons/icon-192.png',
+      badge: data.badge || '/icons/icon-192.png',
+      tag: data.tag || 'emoneyku-reminder',
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: data.url || '/vehicles' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || '/vehicles';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.navigate?.(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });

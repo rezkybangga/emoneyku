@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
 import { ImageUploadField } from '@/components/ImageUploadField';
+import { PushNotificationToggle } from '@/components/PushNotificationToggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -617,6 +618,9 @@ export default function VehiclesPage() {
         </div>
       ) : (
         <>
+          {/* Pengingat Notifikasi HP (Web Push PWA) */}
+          <PushNotificationToggle />
+
           {/* Ringkasan KPI */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Card>
