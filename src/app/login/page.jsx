@@ -23,48 +23,30 @@ import { Label } from '@/components/ui/label';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 
-function useTypewriterText(phrases, active = true) {
+function useTypewriterOnce(phrase, active = true) {
   const [text, setText] = useState('');
-  const [phraseIndex, setPhraseIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
-    if (!active || !phrases.length) return;
+    if (!active || !phrase || done) return;
 
-    const current = phrases[phraseIndex % phrases.length];
-    let timeout;
-
-    if (!isDeleting && text === current) {
-      timeout = setTimeout(() => setIsDeleting(true), 1700);
-    } else if (isDeleting && text === '') {
-      setIsDeleting(false);
-      setPhraseIndex((prev) => (prev + 1) % phrases.length);
-    } else {
-      const speed = isDeleting ? 35 : 68;
-      timeout = setTimeout(() => {
-        setText((prev) =>
-          isDeleting ? current.slice(0, prev.length - 1) : current.slice(0, prev.length + 1)
-        );
-      }, speed);
+    if (text.length >= phrase.length) {
+      setDone(true);
+      return;
     }
 
-    return () => clearTimeout(timeout);
-  }, [text, isDeleting, phraseIndex, phrases, active]);
+    const timeout = setTimeout(() => {
+      setText(phrase.slice(0, text.length + 1));
+    }, 55);
 
-  return text;
+    return () => clearTimeout(timeout);
+  }, [text, phrase, active, done]);
+
+  return { text, done };
 }
 
-const EMAIL_PHRASES = [
-  'nama@email.com',
-  'masukkan email akun Anda...',
-  'contoh: rezky@emoneyku.id',
-];
-
-const PASSWORD_PHRASES = [
-  'Masukkan kata sandi Anda...',
-  'Ketik sandi akun rahasia...',
-  'Minimal 8 karakter aman...',
-];
+const EMAIL_PLACEHOLDER = 'Masukkan email akun Anda...';
+const PASSWORD_PLACEHOLDER = 'Masukkan kata sandi Anda...';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -85,8 +67,14 @@ export default function LoginPage() {
     show_demo_login: true,
   });
 
-  const animatedEmailText = useTypewriterText(EMAIL_PHRASES, !email);
-  const animatedPasswordText = useTypewriterText(PASSWORD_PHRASES, !password);
+  const { text: animatedEmailText, done: emailAnimDone } = useTypewriterOnce(
+    EMAIL_PLACEHOLDER,
+    !email
+  );
+  const { text: animatedPasswordText, done: passwordAnimDone } = useTypewriterOnce(
+    PASSWORD_PLACEHOLDER,
+    !password
+  );
 
   useEffect(() => {
     fetch('/api/settings/public', { cache: 'no-store' })
@@ -248,7 +236,9 @@ export default function LoginPage() {
                       className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-3 flex items-center overflow-hidden text-sm text-muted-foreground select-none transition-opacity"
                     >
                       <span className="truncate">{animatedEmailText}</span>
-                      <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
+                      {!emailAnimDone && (
+                        <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
+                      )}
                     </div>
                   )}
                 </div>
@@ -283,7 +273,9 @@ export default function LoginPage() {
                       className="animated-placeholder pointer-events-none absolute inset-y-0 left-10 right-10 flex items-center overflow-hidden text-sm text-muted-foreground select-none transition-opacity"
                     >
                       <span className="truncate">{animatedPasswordText}</span>
-                      <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
+                      {!passwordAnimDone && (
+                        <span className="animate-caret ml-0.5 inline-block h-4 w-[1.5px] bg-emerald-500" />
+                      )}
                     </div>
                   )}
                   <button
