@@ -91,13 +91,6 @@ export default function DashboardPage() {
       flash={flash}
       title="Dasbor Keuangan"
       subtitle={`Ringkasan saldo dan arus kas • ${currentMonthLabel}`}
-      actions={
-        <Button size="sm" onClick={() => openQuickTx('expense')}>
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">Catat Keluar / Masuk</span>
-          <span className="sm:hidden">Catat</span>
-        </Button>
-      }
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="border-emerald-200/80 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md">
@@ -173,33 +166,6 @@ export default function DashboardPage() {
             </p>
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3">
-        <Button
-          variant="outline"
-          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
-          onClick={() => openQuickTx('income')}
-        >
-          <ArrowDownLeft className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-xs sm:text-sm font-semibold">Catat Pemasukan</span>
-        </Button>
-        <Button
-          variant="outline"
-          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/50"
-          onClick={() => openQuickTx('expense')}
-        >
-          <ArrowUpRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-          <span className="text-xs sm:text-sm font-semibold">Catat Pengeluaran</span>
-        </Button>
-        <Button
-          variant="outline"
-          className="h-auto flex-col gap-1.5 py-3 sm:flex-row sm:py-2.5 border-sky-200 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/50"
-          onClick={() => openQuickTx('transfer')}
-        >
-          <ArrowLeftRight className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-          <span className="text-xs sm:text-sm font-semibold">Transfer Saldo</span>
-        </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
