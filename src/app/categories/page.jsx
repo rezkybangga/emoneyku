@@ -214,18 +214,19 @@ export default function CategoriesPage() {
       flash={flash}
       title="Kategori Transaksi"
       subtitle="Kelompokkan pemasukan dan pengeluaran agar analisis arus kas lebih akurat"
-      actions={
-        <Button size="sm" onClick={() => openCreate('expense')}>
-          <Plus className="h-4 w-4" />
-          <span>Tambah Kategori</span>
-        </Button>
-      }
     >
-      <Tabs defaultValue="expense" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:w-auto">
-          <TabsTrigger value="expense">Pengeluaran ({expenseList.length})</TabsTrigger>
-          <TabsTrigger value="income">Pemasukan ({incomeList.length})</TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="expense" className="w-full space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <TabsList className="grid w-full grid-cols-2 sm:w-auto">
+            <TabsTrigger value="expense">Pengeluaran ({expenseList.length})</TabsTrigger>
+            <TabsTrigger value="income">Pemasukan ({incomeList.length})</TabsTrigger>
+          </TabsList>
+
+          <Button size="sm" onClick={() => openCreate('expense')} className="self-start sm:self-auto">
+            <Plus className="h-4 w-4" />
+            <span>Tambah Kategori Baru</span>
+          </Button>
+        </div>
 
         <TabsContent value="expense">{renderList(expenseList, 'expense')}</TabsContent>
         <TabsContent value="income">{renderList(incomeList, 'income')}</TabsContent>

@@ -259,20 +259,6 @@ export default function AccountsPage() {
       flash={flash}
       title="Saldo & Rekening"
       subtitle="Masukkan rekening bank, e-wallet, atau tunai dan pantau saldo real-time"
-      actions={
-        <div className="flex items-center gap-2">
-          {accounts.length > 0 && (
-            <Button size="sm" variant="outline" onClick={openAllAccountsSheet}>
-              <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Semua Rekening (IMG)</span>
-            </Button>
-          )}
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="h-4 w-4" />
-            <span>Tambah Rekening</span>
-          </Button>
-        </div>
-      }
     >
       <Card className="border-emerald-200/80 bg-gradient-to-r from-emerald-600 to-teal-700 text-white">
         <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">

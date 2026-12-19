@@ -7,6 +7,9 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  if (!isAdminOrAbove(user.role)) {
+    return NextResponse.json({ message: 'Hanya admin atau superadmin yang dapat mengakses pengaturan aplikasi.' }, { status: 403 });
+  }
 
   const settings = await getAppSettings();
   return NextResponse.json({ settings });

@@ -135,21 +135,28 @@ export default function TransactionsPage() {
       flash={flash}
       title="Catat Keluar Masuk"
       subtitle="Tambah, edit, hapus, atau batalkan mutasi saldo secara atomik dengan TiDB row-level locking"
-      actions={
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" className="hidden sm:inline-flex" onClick={() => openCreateModal('income')}>
-            <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
-            <span>Masuk</span>
-          </Button>
-          <Button size="sm" onClick={() => openCreateModal('expense')}>
-            <Plus className="h-4 w-4" />
-            <span>Catat Transaksi</span>
-          </Button>
-        </div>
-      }
     >
       <Card>
-        <CardContent className="pt-5 sm:pt-6">
+        <CardContent className="pt-5 sm:pt-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Input Transaksi Cepat</p>
+              <p className="text-xs text-muted-foreground">
+                Catat pemasukan, pengeluaran, atau transfer antar rekening.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => openCreateModal('income')}>
+                <ArrowDownLeft className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Masuk</span>
+              </Button>
+              <Button size="sm" onClick={() => openCreateModal('expense')}>
+                <Plus className="h-4 w-4" />
+                <span>Catat Transaksi</span>
+              </Button>
+            </div>
+          </div>
+
           <form onSubmit={handleFilter} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />

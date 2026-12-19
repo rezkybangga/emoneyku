@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { NAV_ITEMS, SidebarContent } from '@/components/AppSidebar';
-import { ThemeToggle } from '@/components/ThemeToggle';
 
 export default function AppLayout({
   title,
@@ -203,8 +202,6 @@ export default function AppLayout({
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>{settings?.app_name || 'emoneyku'}</span>
             </div>
-
-            <ThemeToggle />
 
             {actions}
 
