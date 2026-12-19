@@ -165,6 +165,7 @@ export default function VehiclesPage() {
   const [previewSubtitle, setPreviewSubtitle] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
   const [previewFilename, setPreviewFilename] = useState('foto.jpg');
+  const [previewFullSize, setPreviewFullSize] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState('');
 
@@ -558,6 +559,7 @@ export default function VehiclesPage() {
     );
     setPreviewImage(v.image_data);
     setPreviewFilename(`kendaraan-${v.id}.jpg`);
+    setPreviewFullSize(false);
     setPreviewError('');
     setPreviewLoading(false);
     setPreviewOpen(true);
@@ -570,6 +572,7 @@ export default function VehiclesPage() {
     );
     setPreviewImage(null);
     setPreviewFilename(`nota-servis-${log.id}.jpg`);
+    setPreviewFullSize(false);
     setPreviewError('');
     setPreviewLoading(true);
     setPreviewOpen(true);
@@ -827,17 +830,17 @@ export default function VehiclesPage() {
                           <button
                             type="button"
                             onClick={() => openVehicleImagePreview(v)}
-                            className="group relative h-40 w-full overflow-hidden border-b bg-muted/40 text-left"
+                            className="group relative flex h-52 w-full items-center justify-center overflow-hidden border-b bg-muted/30 p-2 text-left"
                             title="Klik untuk perbesar foto kendaraan"
                           >
                             <img
                               src={v.image_data}
                               alt={v.name}
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              className="max-h-full max-w-full rounded-md object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                             />
                             <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
                               <ImageIcon className="h-3 w-3" />
-                              <span>Lihat Foto</span>
+                              <span>Lihat Penuh</span>
                             </span>
                           </button>
                         )}
@@ -1734,8 +1737,8 @@ export default function VehiclesPage() {
 
       {/* DIALOG 5: PRATINJAU FOTO KENDARAAN / NOTA SERVIS */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="sm:max-w-[560px]">
-          <DialogHeader>
+        <DialogContent className="w-[95vw] max-w-4xl max-h-[94vh] flex flex-col p-4 sm:p-6">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               <span className="truncate">{previewTitle || 'Pratinjau Foto'}</span>
@@ -1743,28 +1746,49 @@ export default function VehiclesPage() {
             {previewSubtitle && <DialogDescription>{previewSubtitle}</DialogDescription>}
           </DialogHeader>
 
-          <div className="flex min-h-[240px] items-center justify-center rounded-xl border bg-muted/40 p-3">
+          <div className="flex-1 min-h-[260px] overflow-auto rounded-xl border bg-muted/40 p-2 sm:p-3">
             {previewLoading ? (
-              <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+              <div className="flex h-64 items-center justify-center">
+                <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+              </div>
             ) : previewError ? (
-              <p className="text-sm text-rose-600 dark:text-rose-400">{previewError}</p>
+              <div className="flex h-64 items-center justify-center">
+                <p className="text-sm text-rose-600 dark:text-rose-400">{previewError}</p>
+              </div>
             ) : previewImage ? (
-              <img
-                src={previewImage}
-                alt={previewTitle || 'Pratinjau foto'}
-                className="max-h-[60vh] w-auto rounded-lg object-contain shadow-sm"
-              />
+              <div className="flex min-h-full w-full items-center justify-center">
+                <img
+                  src={previewImage}
+                  alt={previewTitle || 'Pratinjau foto'}
+                  className={cn(
+                    'rounded-lg object-contain shadow-sm',
+                    previewFullSize
+                      ? 'w-full h-auto max-w-none'
+                      : 'max-h-[75vh] max-w-full w-auto h-auto'
+                  )}
+                />
+              </div>
             ) : null}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 sm:gap-2">
             {previewImage && (
-              <Button variant="outline" asChild>
-                <a href={previewImage} download={previewFilename}>
-                  <Download className="h-4 w-4" />
-                  <span>Unduh Foto</span>
-                </a>
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPreviewFullSize((prev) => !prev)}
+                >
+                  <ImageIcon className="h-4 w-4" />
+                  <span>{previewFullSize ? 'Sesuaikan Layar' : 'Perbesar Penuh'}</span>
+                </Button>
+                <Button variant="outline" asChild>
+                  <a href={previewImage} download={previewFilename}>
+                    <Download className="h-4 w-4" />
+                    <span>Unduh Foto</span>
+                  </a>
+                </Button>
+              </>
             )}
             <Button type="button" onClick={() => setPreviewOpen(false)}>
               Tutup

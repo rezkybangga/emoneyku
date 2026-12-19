@@ -148,11 +148,11 @@ export function ImageUploadField({
         </div>
       ) : value ? (
         <div className="rounded-xl border bg-muted/30 p-3 space-y-2.5">
-          <div className="relative flex justify-center overflow-hidden rounded-lg bg-background/60 border">
+          <div className="relative flex justify-center overflow-hidden rounded-lg bg-background/60 border p-1.5">
             <img
               src={value}
               alt={label}
-              className="max-h-48 w-auto object-contain"
+              className="max-h-72 w-full object-contain rounded"
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
