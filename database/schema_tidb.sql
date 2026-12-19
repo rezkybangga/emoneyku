@@ -119,3 +119,53 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
     CONSTRAINT chk_ledger_amount_positive CHECK (amount > 0),
     CONSTRAINT chk_ledger_balances_non_negative CHECK (balance_before >= 0 AND balance_after >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS vehicles (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    category VARCHAR(20) NOT NULL DEFAULT 'motorcycle',
+    name VARCHAR(120) NOT NULL,
+    brand VARCHAR(80) NULL,
+    plate_number VARCHAR(30) NULL,
+    year SMALLINT UNSIGNED NULL,
+    current_odometer INT UNSIGNED NULL,
+    notes TEXT NULL,
+    image_data MEDIUMTEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_vehicles_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS vehicle_service_logs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    vehicle_id BIGINT UNSIGNED NOT NULL,
+    service_name VARCHAR(150) NOT NULL,
+    service_date DATE NOT NULL,
+    odometer INT UNSIGNED NULL,
+    workshop VARCHAR(120) NULL,
+    cost DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    notes TEXT NULL,
+    receipt_image MEDIUMTEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_vsl_user_vehicle (user_id, vehicle_id),
+    INDEX idx_vsl_date (service_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS vehicle_service_plans (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    vehicle_id BIGINT UNSIGNED NOT NULL,
+    service_name VARCHAR(150) NOT NULL,
+    planned_date DATE NULL,
+    target_odometer INT UNSIGNED NULL,
+    estimated_budget DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    priority VARCHAR(20) NOT NULL DEFAULT 'normal',
+    status VARCHAR(20) NOT NULL DEFAULT 'planned',
+    notes TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_vsp_user_vehicle (user_id, vehicle_id),
+    INDEX idx_vsp_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
