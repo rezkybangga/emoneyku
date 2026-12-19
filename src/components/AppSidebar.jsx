@@ -1,27 +1,41 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeftRight,
   BarChart3,
+  CalendarClock,
   Car,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   CreditCard,
   Crown,
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Plus,
   Settings,
   Tags,
   Users,
   Wallet,
+  Wrench,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ThemeToggle } from '@/components/ThemeToggle';
+
+export const TRANSPORT_SUBMENU_ITEMS = [
+  { label: 'Tambah Kendaraan Baru', href: '/vehicles?action=add-vehicle', icon: Plus },
+  { label: 'Catat Servis Baru', href: '/vehicles?action=add-service', icon: Wrench },
+  { label: 'Riwayat Servis', href: '/vehicles?tab=history', icon: ClipboardList },
+  { label: 'Plan Servis', href: '/vehicles?tab=plans', icon: CalendarClock },
+  { label: 'Total Kendaraan', href: '/vehicles?tab=vehicles', icon: Car },
+];
 
 export const NAV_ITEMS = [
   { label: 'Dasbor', href: '/dashboard', icon: LayoutDashboard },
@@ -29,7 +43,7 @@ export const NAV_ITEMS = [
   { label: 'Catat Keluar Masuk', href: '/transactions', icon: ArrowLeftRight },
   { label: 'Saldo & Rekening', href: '/accounts', icon: CreditCard },
   { label: 'Kategori', href: '/categories', icon: Tags },
-  { label: 'Catatan Kendaraan', href: '/vehicles', icon: Car },
+  { label: 'Transportasi', href: '/vehicles', icon: Car, children: TRANSPORT_SUBMENU_ITEMS },
   { label: 'Profil & Password', href: '/profile', icon: KeyRound },
 ];
 
@@ -52,6 +66,15 @@ export function SidebarContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [transportOpen, setTransportOpen] = useState(
+    () => pathname === '/vehicles' || pathname.startsWith('/vehicles/')
+  );
+
+  useEffect(() => {
+    if (pathname === '/vehicles' || pathname.startsWith('/vehicles/')) {
+      setTransportOpen(true);
+    }
+  }, [pathname]);
 
   const appName = settings?.app_name || 'emoneyku';
   const appTagline = settings?.app_tagline || 'Ledger & Arus Kas';
@@ -67,6 +90,62 @@ export function SidebarContent({
   const renderNavLink = (item, accentAmber = false) => {
     const Icon = item.icon;
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+    if (item.children?.length && !collapsed) {
+      return (
+        <div key={item.href} className="space-y-1">
+          <button
+            type="button"
+            onClick={() => setTransportOpen((prev) => !prev)}
+            className={cn(
+              'group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+              active
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+            )}
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Icon
+                className={cn(
+                  'h-5 w-5 shrink-0',
+                  active
+                    ? 'text-white'
+                    : 'text-slate-500 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white'
+                )}
+              />
+              <span className="truncate">{item.label}</span>
+            </span>
+            <ChevronDown
+              className={cn(
+                'h-4 w-4 shrink-0 transition-transform duration-200',
+                transportOpen ? 'rotate-180' : 'rotate-0',
+                active ? 'text-white' : 'text-slate-400'
+              )}
+            />
+          </button>
+
+          {transportOpen && (
+            <div className="ml-4 space-y-1 border-l border-border pl-3 pt-0.5">
+              {item.children.map((sub) => {
+                const SubIcon = sub.icon;
+                return (
+                  <Link
+                    key={sub.href}
+                    href={sub.href}
+                    onClick={onNavigate}
+                    className="group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+                  >
+                    <SubIcon className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400" />
+                    <span className="truncate">{sub.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <Link
         key={item.href}

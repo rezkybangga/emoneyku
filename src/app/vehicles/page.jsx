@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Bike,
   CalendarClock,
@@ -87,8 +87,9 @@ function VehicleCategoryBadge({ category }) {
   );
 }
 
-export default function VehiclesPage() {
+function VehiclesPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const [user, setUser] = useState(null);
@@ -217,6 +218,30 @@ export default function VehiclesPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Sinkronkan submenu sidebar Transportasi (?tab=... / ?action=...)
+  const tabParam = searchParams.get('tab');
+  const actionParam = searchParams.get('action');
+
+  useEffect(() => {
+    if (tabParam === 'vehicles' || tabParam === 'history' || tabParam === 'plans') {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
+  useEffect(() => {
+    if (loading || !actionParam) return;
+    if (actionParam === 'add-vehicle') {
+      setActiveTab('vehicles');
+      openCreateVehicle();
+      router.replace('/vehicles?tab=vehicles', { scroll: false });
+    } else if (actionParam === 'add-service') {
+      setActiveTab('history');
+      openCreateLog();
+      router.replace('/vehicles?tab=history', { scroll: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actionParam, loading]);
 
   // Filtered datasets
   const filteredVehicles = useMemo(() => {
@@ -631,22 +656,10 @@ export default function VehiclesPage() {
 
   return (
     <AppLayout
-      title="Catatan Kendaraan"
+      title="Transportasi"
       subtitle="Kelola data Mobil & Sepeda Motor, riwayat servis, dan rencana servis lengkap dengan estimasi budget."
       user={user}
       flash={flash}
-      actions={
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => openCreateVehicle()}>
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Kendaraan</span>
-          </Button>
-          <Button size="sm" onClick={() => openCreateLog()}>
-            <Wrench className="h-4 w-4" />
-            <span className="hidden sm:inline">Catat Servis</span>
-          </Button>
-        </div>
-      }
     >
       {loading ? (
         <div className="flex h-64 items-center justify-center">
@@ -1958,5 +1971,19 @@ export default function VehiclesPage() {
         </DialogContent>
       </Dialog>
     </AppLayout>
+  );
+}
+
+export default function VehiclesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+        </div>
+      }
+    >
+      <VehiclesPageContent />
+    </Suspense>
   );
 }
