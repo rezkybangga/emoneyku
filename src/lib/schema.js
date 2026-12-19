@@ -147,6 +147,16 @@ export async function ensureExtendedSchema(pool) {
       await pool.execute('ALTER TABLE vehicle_service_logs ADD COLUMN receipt_image MEDIUMTEXT NULL AFTER notes');
     }
 
+    const [accCols] = await pool.execute(
+      `SELECT COLUMN_NAME
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts'`
+    );
+    const existingAccCols = new Set(accCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
+    if (!existingAccCols.has('account_holder')) {
+      await pool.execute('ALTER TABLE accounts ADD COLUMN account_holder VARCHAR(120) NULL AFTER account_number');
+    }
+
     for (const [slug, name, description, isSystem] of DEFAULT_ROLES) {
       await pool.execute(
         `INSERT IGNORE INTO roles (slug, name, description, is_system, created_at, updated_at)

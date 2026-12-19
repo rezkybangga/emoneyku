@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     `type` VARCHAR(30) NOT NULL,
     institution VARCHAR(100) NULL,
     account_number VARCHAR(64) NULL,
+    account_holder VARCHAR(120) NULL,
     currency CHAR(3) NOT NULL DEFAULT 'IDR',
     balance BIGINT NOT NULL DEFAULT 0,
     is_active TINYINT(1) NOT NULL DEFAULT 1,

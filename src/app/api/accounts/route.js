@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
+import { ensureExtendedSchema } from '@/lib/schema';
 import { createAccountWithOpeningBalance, LedgerError } from '@/lib/ledger';
 
 export const dynamic = 'force-dynamic';
@@ -10,8 +11,9 @@ export async function GET() {
   if (!ctx) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
   const pool = getPool();
+  await ensureExtendedSchema(pool);
   const [accounts] = await pool.execute(
-    'SELECT id, name, type, institution, account_number, currency, balance, is_active, color FROM accounts WHERE user_id = ? ORDER BY is_active DESC, id ASC',
+    'SELECT id, name, type, institution, account_number, account_holder, currency, balance, is_active, color FROM accounts WHERE user_id = ? ORDER BY is_active DESC, id ASC',
     [ctx.effectiveUserId]
   );
 
@@ -44,12 +46,16 @@ export async function POST(request) {
       return NextResponse.json({ message: 'Jenis rekening tidak valid.' }, { status: 400 });
     }
 
+    const pool = getPool();
+    await ensureExtendedSchema(pool);
+
     const account = await createAccountWithOpeningBalance({
       userId: ctx.effectiveUserId,
       name,
       type,
       institution: body.institution ? String(body.institution).trim() : null,
       accountNumber: body.account_number ? String(body.account_number).trim() : null,
+      accountHolder: body.account_holder ? String(body.account_holder).trim() : null,
       initialBalance: Number(body.initial_balance || 0),
       color: body.color || 'emerald',
     });

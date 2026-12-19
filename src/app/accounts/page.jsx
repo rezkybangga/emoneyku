@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Building2,
+  Check,
+  Copy,
   CreditCard,
+  Download,
+  Image as ImageIcon,
   Landmark,
   Loader2,
   Pencil,
@@ -12,6 +16,7 @@ import {
   Smartphone,
   Trash2,
   TrendingUp,
+  UserRound,
   Wallet,
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
@@ -30,6 +35,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  buildAccountCardFilename,
+  downloadAccountCardImage,
+  generateAccountCardDataUrl,
+} from '@/lib/accountCardImage';
 import { ACCOUNT_TYPE_LABELS, COLOR_SWATCHES, cn } from '@/lib/utils';
 
 const ACCOUNT_ICONS = {
@@ -66,11 +76,18 @@ export default function AccountsPage() {
   const [type, setType] = useState('bank');
   const [institution, setInstitution] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
+  const [accountHolder, setAccountHolder] = useState('');
   const [initialBalance, setInitialBalance] = useState('0');
   const [isActive, setIsActive] = useState(true);
   const [color, setColor] = useState('emerald');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+
+  // Modal pratinjau & unduh gambar Info Rekening (PNG)
+  const [cardPreviewOpen, setCardPreviewOpen] = useState(false);
+  const [cardAccount, setCardAccount] = useState(null);
+  const [cardImageUrl, setCardImageUrl] = useState(null);
+  const [copiedNum, setCopiedNum] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -104,6 +121,7 @@ export default function AccountsPage() {
     setType('bank');
     setInstitution('');
     setAccountNumber('');
+    setAccountHolder('');
     setInitialBalance('0');
     setIsActive(true);
     setColor('emerald');
@@ -117,10 +135,34 @@ export default function AccountsPage() {
     setType(acc.type);
     setInstitution(acc.institution || '');
     setAccountNumber(acc.account_number || '');
+    setAccountHolder(acc.account_holder || '');
     setInitialBalance('0');
     setIsActive(Boolean(acc.is_active));
     setColor(acc.color || 'emerald');
     setDialogOpen(true);
+  };
+
+  const openCardPreview = (acc) => {
+    setCardAccount(acc);
+    setCopiedNum(false);
+    setCardImageUrl(generateAccountCardDataUrl(acc));
+    setCardPreviewOpen(true);
+  };
+
+  const handleQuickDownloadCard = (acc) => {
+    downloadAccountCardImage(acc);
+    setFlash({ success: `Kartu info rekening '${acc.name}' berhasil diunduh (PNG).` });
+  };
+
+  const handleCopyAccountNumber = async () => {
+    if (!cardAccount?.account_number) return;
+    try {
+      await navigator.clipboard.writeText(cardAccount.account_number);
+      setCopiedNum(true);
+      setTimeout(() => setCopiedNum(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -139,6 +181,7 @@ export default function AccountsPage() {
           type,
           institution,
           account_number: accountNumber,
+          account_holder: accountHolder,
           initial_balance: Number(initialBalance || 0),
           is_active: isActive,
           color,
@@ -266,24 +309,55 @@ export default function AccountsPage() {
                     </p>
                     {acc.account_number && (
                       <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                        No. Rek: {acc.account_number}
+                        No. Rek: <span className="font-medium text-foreground">{acc.account_number}</span>
+                      </p>
+                    )}
+                    {acc.account_holder && (
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <UserRound className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">a.n. {acc.account_holder}</span>
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 border-t pt-3">
-                    <Button type="button" variant="outline" size="sm" onClick={() => openEdit(acc)}>
-                      <Pencil className="h-3.5 w-3.5" /> Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700"
-                      onClick={() => handleDelete(acc)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> Hapus
-                    </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1.5 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
+                        onClick={() => openCardPreview(acc)}
+                        title="Lihat kartu info rekening (IMG)"
+                      >
+                        <ImageIcon className="h-3.5 w-3.5" />
+                        <span>Info IMG</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handleQuickDownloadCard(acc)}
+                        title="Unduh kartu info rekening (PNG)"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={() => openEdit(acc)}>
+                        <Pencil className="h-3.5 w-3.5" /> Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700"
+                        onClick={() => handleDelete(acc)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Hapus
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -293,7 +367,7 @@ export default function AccountsPage() {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-[480px]">
+        <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingAccount ? `Edit Rekening: ${editingAccount.name}` : 'Masukkan Rekening Baru'}
@@ -379,6 +453,16 @@ export default function AccountsPage() {
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="acc-holder">Atas Nama Bank / Pemilik Rekening (Opsional)</Label>
+              <Input
+                id="acc-holder"
+                placeholder="Contoh: Rezky Bangga Pratama"
+                value={accountHolder}
+                onChange={(e) => setAccountHolder(e.target.value)}
+              />
+            </div>
+
             {!editingAccount ? (
               <div className="space-y-1.5">
                 <Label htmlFor="acc-bal">Saldo Awal (Rp)</Label>
@@ -417,6 +501,74 @@ export default function AccountsPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Pratinjau & Unduh Kartu Info Rekening (IMG / PNG) */}
+      <Dialog open={cardPreviewOpen} onOpenChange={setCardPreviewOpen}>
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <span>Kartu Info Rekening (IMG)</span>
+            </DialogTitle>
+            <DialogDescription>
+              Siap diunduh dan dibagikan untuk keperluan transfer (tanpa menampilkan saldo).
+            </DialogDescription>
+          </DialogHeader>
+
+          {cardImageUrl && (
+            <div className="rounded-2xl border bg-muted/40 p-2 sm:p-3">
+              <img
+                src={cardImageUrl}
+                alt={`Info Rekening ${cardAccount?.name || ''}`}
+                className="w-full h-auto rounded-xl shadow-md"
+              />
+            </div>
+          )}
+
+          {cardAccount && (
+            <div className="grid grid-cols-1 gap-2 rounded-xl border bg-muted/30 p-3 text-xs sm:grid-cols-3">
+              <div>
+                <span className="text-muted-foreground">Bank / Penyedia</span>
+                <p className="font-semibold text-foreground">
+                  {cardAccount.institution || cardAccount.name}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Nomor Rekening</span>
+                <p className="font-semibold text-foreground tabular-nums">
+                  {cardAccount.account_number || '-'}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Atas Nama</span>
+                <p className="font-semibold text-foreground">
+                  {cardAccount.account_holder || '-'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            {cardAccount?.account_number && (
+              <Button type="button" variant="outline" onClick={handleCopyAccountNumber}>
+                {copiedNum ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                <span>{copiedNum ? 'Tersalin!' : 'Salin No. Rek'}</span>
+              </Button>
+            )}
+            {cardImageUrl && cardAccount && (
+              <Button asChild>
+                <a href={cardImageUrl} download={buildAccountCardFilename(cardAccount)}>
+                  <Download className="h-4 w-4" />
+                  <span>Unduh Gambar (PNG)</span>
+                </a>
+              </Button>
+            )}
+            <Button type="button" variant="outline" onClick={() => setCardPreviewOpen(false)}>
+              Tutup
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </AppLayout>

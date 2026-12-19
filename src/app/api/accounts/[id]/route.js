@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEffectiveContext } from '@/lib/auth';
 import { getPool } from '@/lib/db';
+import { ensureExtendedSchema } from '@/lib/schema';
 
 export async function PUT(request, { params }) {
   const ctx = await getEffectiveContext();
@@ -16,15 +17,17 @@ export async function PUT(request, { params }) {
   }
 
   const pool = getPool();
+  await ensureExtendedSchema(pool);
   const [res] = await pool.execute(
     `UPDATE accounts
-     SET name = ?, type = ?, institution = ?, account_number = ?, is_active = ?, color = ?, updated_at = UTC_TIMESTAMP()
+     SET name = ?, type = ?, institution = ?, account_number = ?, account_holder = ?, is_active = ?, color = ?, updated_at = UTC_TIMESTAMP()
      WHERE id = ? AND user_id = ?`,
     [
       name,
       type,
       body.institution ? String(body.institution).trim() : null,
       body.account_number ? String(body.account_number).trim() : null,
+      body.account_holder ? String(body.account_holder).trim() : null,
       body.is_active === false ? 0 : 1,
       body.color || 'emerald',
       id,

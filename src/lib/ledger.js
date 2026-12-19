@@ -264,6 +264,7 @@ export async function createAccountWithOpeningBalance({
   type,
   institution = null,
   accountNumber = null,
+  accountHolder = null,
   initialBalance = 0,
   color = 'emerald',
 }) {
@@ -278,9 +279,18 @@ export async function createAccountWithOpeningBalance({
     await conn.beginTransaction();
 
     const [accRes] = await conn.execute(
-      `INSERT INTO accounts (user_id, name, type, institution, account_number, currency, balance, is_active, color, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'IDR', ?, 1, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [userId, name.trim(), type, institution || null, accountNumber || null, parsedBalance, color || 'emerald']
+      `INSERT INTO accounts (user_id, name, type, institution, account_number, account_holder, currency, balance, is_active, color, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'IDR', ?, 1, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [
+        userId,
+        name.trim(),
+        type,
+        institution || null,
+        accountNumber || null,
+        accountHolder || null,
+        parsedBalance,
+        color || 'emerald',
+      ]
     );
     const accountId = Number(accRes.insertId);
 
