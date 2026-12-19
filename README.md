@@ -18,6 +18,7 @@ Aplikasi manajemen keuangan pribadi/bisnis berbasis **Next.js (App Router)**, **
 10. **Pengaturan Aplikasi & Login (`/settings`)** — Khusus admin & superadmin: atur **Nama Aplikasi** (tampil di laman login & setelah login), subjudul, teks form login, footer, serta toggle registrasi & login demo.
 11. **Dukungan PWA (Android HP/Tablet & iPhone/iPad)** — Dapat diinstal ke layar utama (*Add to Home Screen* / *Install App*) dalam mode *standalone*, lengkap dengan ikon `192x192`, `512x512` (*maskable*), `apple-touch-icon` `180x180`, Service Worker (`public/sw.js`), halaman offline, dan *safe-area* iOS.
 12. **Dark Mode & Light Mode** — Tombol switch tema tersedia di header, sidebar, serta laman login/register dan tersimpan otomatis di browser (`localStorage`).
+13. **Catatan Kendaraan (`/vehicles`)** — Kelola kendaraan kategori **Mobil** & **Sepeda Motor**, catat **Riwayat Servis** (mis. ganti oli, servis rutin, odometer, bengkel, biaya), serta buat **Plan Servis Kedepan** lengkap dengan target tanggal/KM, prioritas, **Estimasi Budget**, dan aksi cepat **Selesai & Catat** ke riwayat.
 
 ---
 

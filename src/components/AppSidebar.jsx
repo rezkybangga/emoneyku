@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeftRight,
   BarChart3,
+  Car,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -28,6 +29,7 @@ export const NAV_ITEMS = [
   { label: 'Catat Keluar Masuk', href: '/transactions', icon: ArrowLeftRight },
   { label: 'Saldo & Rekening', href: '/accounts', icon: CreditCard },
   { label: 'Kategori', href: '/categories', icon: Tags },
+  { label: 'Catatan Kendaraan', href: '/vehicles', icon: Car },
   { label: 'Profil & Password', href: '/profile', icon: KeyRound },
 ];
 
