@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(40) NULL,
     address TEXT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'user',
+    avatar_image MEDIUMTEXT NULL,
     email_verified_at DATETIME NULL,
     password VARCHAR(255) NOT NULL,
     remember_token VARCHAR(100) NULL,

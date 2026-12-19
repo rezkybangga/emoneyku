@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
+import { ImageUploadField } from '@/components/ImageUploadField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,6 +49,8 @@ export default function UsersPage() {
   const [address, setAddress] = useState('');
   const [roleSlug, setRoleSlug] = useState('user');
   const [password, setPassword] = useState('');
+  const [avatarImage, setAvatarImage] = useState(null);
+  const [avatarModified, setAvatarModified] = useState(false);
   const [userSubmitting, setUserSubmitting] = useState(false);
   const [userError, setUserError] = useState('');
 
@@ -108,6 +111,8 @@ export default function UsersPage() {
     setAddress('');
     setRoleSlug(roles[0]?.slug || 'user');
     setPassword('');
+    setAvatarImage(null);
+    setAvatarModified(false);
     setUserDialogOpen(true);
   };
 
@@ -120,6 +125,8 @@ export default function UsersPage() {
     setAddress(u.address || '');
     setRoleSlug(u.role || 'user');
     setPassword('');
+    setAvatarImage(u.avatar_image || null);
+    setAvatarModified(false);
     setUserDialogOpen(true);
   };
 
@@ -131,17 +138,21 @@ export default function UsersPage() {
     try {
       const url = editingUser ? `/api/users/${editingUser.id}` : '/api/users';
       const method = editingUser ? 'PUT' : 'POST';
+      const payload = {
+        name,
+        email,
+        phone,
+        address,
+        role: roleSlug,
+        password,
+      };
+      if (!editingUser || avatarModified) {
+        payload.avatar_image = avatarImage;
+      }
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          email,
-          phone,
-          address,
-          role: roleSlug,
-          password,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -318,9 +329,22 @@ export default function UsersPage() {
                 {users.map((u) => (
                   <div key={u.id} className="space-y-2.5 p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-sm">{u.name}</p>
-                        <p className="text-xs text-muted-foreground">{u.email}</p>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {u.avatar_image ? (
+                          <img
+                            src={u.avatar_image}
+                            alt={u.name}
+                            className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/40"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                            {u.name?.slice(0, 2).toUpperCase() || 'US'}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-sm">{u.name}</p>
+                          <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                        </div>
                       </div>
                       <Badge variant={u.role === 'admin' ? 'default' : 'secondary'}>
                         {u.role_name}
@@ -379,8 +403,23 @@ export default function UsersPage() {
                     {users.map((u) => (
                       <TableRow key={u.id}>
                         <TableCell>
-                          <p className="font-semibold">{u.name}</p>
-                          <p className="text-xs text-muted-foreground">{u.email}</p>
+                          <div className="flex items-center gap-3">
+                            {u.avatar_image ? (
+                              <img
+                                src={u.avatar_image}
+                                alt={u.name}
+                                className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/40"
+                              />
+                            ) : (
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                                {u.name?.slice(0, 2).toUpperCase() || 'US'}
+                              </div>
+                            )}
+                            <div>
+                              <p className="font-semibold">{u.name}</p>
+                              <p className="text-xs text-muted-foreground">{u.email}</p>
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell>
                           <Badge
@@ -485,7 +524,7 @@ export default function UsersPage() {
 
       {/* Dialog Tambah / Edit User */}
       <Dialog open={userDialogOpen} onOpenChange={setUserDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingUser ? `Edit User: ${editingUser.name}` : 'Tambah User Baru'}</DialogTitle>
             <DialogDescription>
@@ -576,6 +615,17 @@ export default function UsersPage() {
                 required={!editingUser}
               />
             </div>
+
+            <ImageUploadField
+              label="Foto Profil Pengguna (Opsional)"
+              helperText="Akan tampil sebagai foto profil di sidebar & daftar pengguna"
+              value={avatarImage}
+              onChange={(dataUrl) => {
+                setAvatarImage(dataUrl);
+                setAvatarModified(true);
+              }}
+              onError={setUserError}
+            />
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setUserDialogOpen(false)}>

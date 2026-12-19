@@ -175,35 +175,72 @@ export function SidebarContent({
       <Separator />
 
       <div className="p-3 space-y-2">
-        {!collapsed && user && (
-          <div className="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5 border">
-            <div
-              className={cn(
-                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                isSuperadmin
-                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
-                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
-              )}
-            >
-              {user.name?.slice(0, 2).toUpperCase() || 'EM'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
-                <span
+        {user && (
+          collapsed ? (
+            <div className="flex justify-center py-1" title={`${user.name} (${user.role || 'user'})`}>
+              {user.avatar_image ? (
+                <img
+                  src={user.avatar_image}
+                  alt={user.name || 'Avatar'}
                   className={cn(
-                    'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                    'h-9 w-9 rounded-full object-cover ring-2',
+                    isSuperadmin ? 'ring-amber-400/70' : 'ring-emerald-500/60'
+                  )}
+                />
+              ) : (
+                <div
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold',
                     isSuperadmin
                       ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
                       : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
                   )}
                 >
-                  {user.role || 'user'}
-                </span>
-              </div>
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                  {user.name?.slice(0, 2).toUpperCase() || 'EM'}
+                </div>
+              )}
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5 border">
+              {user.avatar_image ? (
+                <img
+                  src={user.avatar_image}
+                  alt={user.name || 'Avatar'}
+                  className={cn(
+                    'h-9 w-9 shrink-0 rounded-full object-cover ring-2',
+                    isSuperadmin ? 'ring-amber-400/70' : 'ring-emerald-500/60'
+                  )}
+                />
+              ) : (
+                <div
+                  className={cn(
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                    isSuperadmin
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
+                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                  )}
+                >
+                  {user.name?.slice(0, 2).toUpperCase() || 'EM'}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
+                  <span
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                      isSuperadmin
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
+                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                    )}
+                  >
+                    {user.role || 'user'}
+                  </span>
+                </div>
+                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+              </div>
+            </div>
+          )
         )}
 
         <div className={cn('flex items-center gap-2', collapsed && 'flex-col')}>

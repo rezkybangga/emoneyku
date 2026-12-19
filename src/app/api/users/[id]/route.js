@@ -4,6 +4,18 @@ import { getSessionUser, isAdminOrAbove } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { ensureExtendedSchema } from '@/lib/schema';
 
+function sanitizeAvatarImage(val) {
+  if (val === null || val === '') return null;
+  const str = String(val);
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(str)) {
+    throw new Error('Format foto profil harus JPG, PNG, atau WEBP.');
+  }
+  if (str.length > 3_500_000) {
+    throw new Error('Ukuran foto profil terlalu besar setelah kompresi.');
+  }
+  return str;
+}
+
 export async function PUT(request, { params }) {
   const currentUser = await getSessionUser();
   if (!currentUser) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -60,12 +72,35 @@ export async function PUT(request, { params }) {
     return NextResponse.json({ message: 'Email sudah digunakan oleh user lain.' }, { status: 422 });
   }
 
-  if (password) {
+  const hasAvatarField = Object.prototype.hasOwnProperty.call(body, 'avatar_image');
+  let avatarImage = null;
+  if (hasAvatarField) {
+    try {
+      avatarImage = sanitizeAvatarImage(body.avatar_image);
+    } catch (imgErr) {
+      return NextResponse.json({ message: imgErr.message }, { status: 400 });
+    }
+  }
+
+  if (password && hasAvatarField) {
+    const hash = await bcrypt.hash(password, 10);
+    await pool.execute(
+      `UPDATE users SET name = ?, email = ?, phone = ?, address = ?, role = ?, avatar_image = ?, password = ?, updated_at = UTC_TIMESTAMP()
+       WHERE id = ?`,
+      [name, email, phone, address, roleSlug, avatarImage, hash, targetId]
+    );
+  } else if (password) {
     const hash = await bcrypt.hash(password, 10);
     await pool.execute(
       `UPDATE users SET name = ?, email = ?, phone = ?, address = ?, role = ?, password = ?, updated_at = UTC_TIMESTAMP()
        WHERE id = ?`,
       [name, email, phone, address, roleSlug, hash, targetId]
+    );
+  } else if (hasAvatarField) {
+    await pool.execute(
+      `UPDATE users SET name = ?, email = ?, phone = ?, address = ?, role = ?, avatar_image = ?, updated_at = UTC_TIMESTAMP()
+       WHERE id = ?`,
+      [name, email, phone, address, roleSlug, avatarImage, targetId]
     );
   } else {
     await pool.execute(

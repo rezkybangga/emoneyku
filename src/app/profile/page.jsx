@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { KeyRound, Loader2, Save, ShieldCheck, User } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
+import { ImageUploadField } from '@/components/ImageUploadField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +20,8 @@ export default function ProfilePage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [avatarImage, setAvatarImage] = useState(null);
+  const [avatarModified, setAvatarModified] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -39,6 +42,8 @@ export default function ProfilePage() {
         setName(json.user.name || '');
         setPhone(json.user.phone || '');
         setAddress(json.user.address || '');
+        setAvatarImage(json.user.avatar_image || null);
+        setAvatarModified(false);
       }
     } finally {
       setLoading(false);
@@ -54,10 +59,14 @@ export default function ProfilePage() {
     setSavingProfile(true);
     setFlash({});
     try {
+      const payload = { name, phone, address };
+      if (avatarModified) {
+        payload.avatar_image = avatarImage;
+      }
       const res = await fetch('/api/auth/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, address }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -173,6 +182,17 @@ export default function ProfilePage() {
                   onChange={(e) => setAddress(e.target.value)}
                 />
               </div>
+
+              <ImageUploadField
+                label="Foto Profil (Opsional)"
+                helperText="Foto ini akan tampil di sidebar aplikasi Anda"
+                value={avatarImage}
+                onChange={(dataUrl) => {
+                  setAvatarImage(dataUrl);
+                  setAvatarModified(true);
+                }}
+                onError={(msg) => msg && setFlash({ error: msg })}
+              />
 
               <div className="flex justify-end pt-2">
                 <Button type="submit" disabled={savingProfile}>

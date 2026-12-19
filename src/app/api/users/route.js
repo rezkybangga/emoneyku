@@ -7,6 +7,18 @@ import { provisionDefaultCategories } from '@/lib/seed';
 
 export const dynamic = 'force-dynamic';
 
+function sanitizeAvatarImage(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const str = String(val);
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(str)) {
+    throw new Error('Format foto profil harus JPG, PNG, atau WEBP.');
+  }
+  if (str.length > 3_500_000) {
+    throw new Error('Ukuran foto profil terlalu besar setelah kompresi.');
+  }
+  return str;
+}
+
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -22,7 +34,7 @@ export async function GET() {
   const roleWhere = isSuperadmin ? '' : "WHERE r.slug <> 'superadmin'";
 
   const [users] = await pool.execute(
-    `SELECT u.id, u.name, u.email, u.phone, u.address, u.role, u.created_at,
+    `SELECT u.id, u.name, u.email, u.phone, u.address, u.role, u.avatar_image, u.created_at,
             r.name AS role_name
      FROM users u
      LEFT JOIN roles r ON r.slug = u.role
@@ -48,6 +60,7 @@ export async function GET() {
       address: u.address || '',
       role: u.role || 'user',
       role_name: u.role_name || u.role || 'user',
+      avatar_image: u.avatar_image || null,
     })),
     roles: roles.map((r) => ({
       ...r,
@@ -77,6 +90,12 @@ export async function POST(request) {
     const address = body.address ? String(body.address).trim().slice(0, 500) : null;
     const roleSlug = String(body.role || 'user').trim().toLowerCase();
     const password = String(body.password || '');
+    let avatarImage = null;
+    try {
+      avatarImage = sanitizeAvatarImage(body.avatar_image);
+    } catch (imgErr) {
+      return NextResponse.json({ message: imgErr.message }, { status: 400 });
+    }
 
     if (!name || !email || password.length < 8) {
       return NextResponse.json(
@@ -105,9 +124,9 @@ export async function POST(request) {
     await conn.beginTransaction();
     const hash = await bcrypt.hash(password, 10);
     const [res] = await conn.execute(
-      `INSERT INTO users (name, email, phone, address, role, password, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [name, email, phone, address, roleSlug, hash]
+      `INSERT INTO users (name, email, phone, address, role, avatar_image, password, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [name, email, phone, address, roleSlug, avatarImage, hash]
     );
     const newUserId = Number(res.insertId);
     await provisionDefaultCategories(conn, newUserId);

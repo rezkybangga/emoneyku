@@ -116,6 +116,9 @@ export async function ensureExtendedSchema(pool) {
     if (!existingCols.has('role')) {
       await pool.execute("ALTER TABLE users ADD COLUMN role VARCHAR(50) NOT NULL DEFAULT 'user' AFTER address");
     }
+    if (!existingCols.has('avatar_image')) {
+      await pool.execute('ALTER TABLE users ADD COLUMN avatar_image MEDIUMTEXT NULL AFTER role');
+    }
 
     const [txCols] = await pool.execute(
       `SELECT COLUMN_NAME

@@ -58,7 +58,7 @@ export async function getSessionUser() {
     const pool = getPool();
     await ensureExtendedSchema(pool);
     const [rows] = await pool.execute(
-      'SELECT id, name, email, phone, address, role FROM users WHERE id = ? LIMIT 1',
+      'SELECT id, name, email, phone, address, role, avatar_image FROM users WHERE id = ? LIMIT 1',
       [decoded.id]
     );
     if (rows.length === 0) return null;
@@ -70,6 +70,7 @@ export async function getSessionUser() {
       phone: u.phone || '',
       address: u.address || '',
       role: u.role || 'user',
+      avatar_image: u.avatar_image || null,
     };
   } catch {
     return decoded;

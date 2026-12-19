@@ -210,9 +210,17 @@ export default function AppLayout({
 
             {user && (
               <div className="hidden sm:flex lg:hidden items-center gap-2 pl-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-xs font-bold text-emerald-800 dark:text-emerald-200">
-                  {user.name?.slice(0, 2).toUpperCase() || 'EM'}
-                </div>
+                {user.avatar_image ? (
+                  <img
+                    src={user.avatar_image}
+                    alt={user.name || 'Avatar'}
+                    className="h-8 w-8 rounded-full object-cover ring-2 ring-emerald-500/50"
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                    {user.name?.slice(0, 2).toUpperCase() || 'EM'}
+                  </div>
+                )}
               </div>
             )}
           </div>
