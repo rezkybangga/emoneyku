@@ -211,3 +211,215 @@ export function downloadAccountCardImage(account) {
   document.body.removeChild(link);
   return dataUrl;
 }
+
+export function generateAllAccountsSheetDataUrl(accounts = [], { ownerName = '' } = {}) {
+  const list = Array.isArray(accounts) ? accounts : [];
+  const width = 1080;
+  const paddingX = 56;
+  const headerH = 200;
+  const cardH = 228;
+  const cardGap = 26;
+  const footerH = 104;
+  const bodyTop = headerH + 36;
+  const cardsHeight = list.length > 0 ? list.length * cardH + (list.length - 1) * cardGap : 180;
+  const height = bodyTop + cardsHeight + footerH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  const sansFont = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const monoFont = '"JetBrains Mono", "SFMono-Regular", Consolas, "Courier New", monospace';
+
+  // Canvas background (clean slate-50)
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, width, height);
+
+  // Header gradient banner
+  const headerGrad = ctx.createLinearGradient(0, 0, width, headerH);
+  headerGrad.addColorStop(0, '#047857');
+  headerGrad.addColorStop(0.55, '#059669');
+  headerGrad.addColorStop(1, '#0f766e');
+  ctx.fillStyle = headerGrad;
+  ctx.fillRect(0, 0, width, headerH);
+
+  // Subtle decorative circles in header
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, width, headerH);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.beginPath();
+  ctx.arc(width - 90, 40, 170, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(120, headerH + 20, 150, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Header texts
+  ctx.font = `800 40px ${sansFont}`;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('INFORMASI REKENING TRANSFER', paddingX, 88);
+
+  const subText = ownerName
+    ? `Daftar Rekening Resmi • ${ownerName} (${list.length} Rekening)`
+    : `Daftar Rekening Pembayaran & Transfer (${list.length} Rekening)`;
+  const subSize = fitFontSize(ctx, subText, width - paddingX * 2 - 180, 22, 16, sansFont, '500');
+  ctx.font = `500 ${subSize}px ${sansFont}`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.fillText(subText, paddingX, 130);
+
+  // Header top-right brand pill
+  const brandLabel = 'emoneyku';
+  ctx.font = `700 20px ${sansFont}`;
+  const brandW = ctx.measureText(brandLabel).width + 44;
+  drawRoundedRect(ctx, width - paddingX - brandW, 56, brandW, 44, 22);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText(brandLabel, width - paddingX - brandW / 2, 85);
+  ctx.textAlign = 'left';
+
+  // Draw each account card
+  const cardW = width - paddingX * 2;
+  list.forEach((acc, idx) => {
+    const y = bodyTop + idx * (cardH + cardGap);
+    const palette = CARD_PALETTES[acc?.color] || CARD_PALETTES.emerald;
+
+    // Card shadow + white body
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    drawRoundedRect(ctx, paddingX, y, cardW, cardH, 24);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    // Card border
+    drawRoundedRect(ctx, paddingX, y, cardW, cardH, 24);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Left colored accent bar (clipped cleanly inside card)
+    ctx.save();
+    drawRoundedRect(ctx, paddingX, y, cardW, cardH, 24);
+    ctx.clip();
+    const accentGrad = ctx.createLinearGradient(paddingX, y, paddingX, y + cardH);
+    accentGrad.addColorStop(0, palette.start);
+    accentGrad.addColorStop(1, palette.mid);
+    ctx.fillStyle = accentGrad;
+    ctx.fillRect(paddingX, y, 16, cardH);
+    ctx.restore();
+
+    const innerX = paddingX + 44;
+    const bankName = String(acc?.institution || acc?.name || 'Rekening').trim();
+    const accLabel =
+      acc?.institution && acc?.name && acc.institution.trim().toLowerCase() !== acc.name.trim().toLowerCase()
+        ? String(acc.name).trim()
+        : '';
+    const typeLabel = String(ACCOUNT_TYPE_LABELS[acc?.type] || acc?.type || 'BANK').toUpperCase();
+    const accNum = String(acc?.account_number || 'Belum diisi').trim();
+    const accHolder = String(acc?.account_holder || '-').trim();
+
+    // Number badge (1, 2, 3...)
+    drawRoundedRect(ctx, innerX, y + 26, 40, 40, 12);
+    ctx.fillStyle = palette.mid;
+    ctx.fill();
+    ctx.font = `700 20px ${sansFont}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(idx + 1), innerX + 20, y + 53);
+    ctx.textAlign = 'left';
+
+    // Bank / Institution Title
+    const bankMaxW = cardW - 260;
+    const bankSize = fitFontSize(ctx, bankName, bankMaxW, 30, 20, sansFont, '800');
+    ctx.font = `800 ${bankSize}px ${sansFont}`;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(bankName, innerX + 56, y + 50);
+
+    if (accLabel) {
+      ctx.font = `500 17px ${sansFont}`;
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(accLabel, innerX + 56, y + 75);
+    }
+
+    // Top-right type pill
+    ctx.font = `700 16px ${sansFont}`;
+    const pillW = ctx.measureText(typeLabel).width + 32;
+    const pillX = paddingX + cardW - 28 - pillW;
+    const pillY = y + 26;
+    drawRoundedRect(ctx, pillX, pillY, pillW, 34, 17);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.textAlign = 'center';
+    ctx.fillText(typeLabel, pillX + pillW / 2, pillY + 23);
+    ctx.textAlign = 'left';
+
+    // Divider line
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(innerX, y + 96);
+    ctx.lineTo(paddingX + cardW - 28, y + 96);
+    ctx.stroke();
+
+    // Account Number (big monospace)
+    ctx.font = `600 15px ${sansFont}`;
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('NOMOR REKENING', innerX, y + 124);
+
+    const numSize = fitFontSize(ctx, accNum, cardW - 100, 38, 22, monoFont, '700');
+    ctx.font = `700 ${numSize}px ${monoFont}`;
+    ctx.fillStyle = palette.start;
+    ctx.fillText(accNum, innerX, y + 164);
+
+    // Account Holder (Atas Nama)
+    ctx.font = `600 16px ${sansFont}`;
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('Atas Nama:', innerX, y + 202);
+
+    const holderText = accHolder.toUpperCase();
+    const holderSize = fitFontSize(ctx, holderText, cardW - 210, 21, 15, sansFont, '700');
+    ctx.font = `700 ${holderSize}px ${sansFont}`;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(holderText, innerX + 98, y + 202);
+  });
+
+  // Footer
+  const footerY = height - 44;
+  ctx.font = `500 17px ${sansFont}`;
+  ctx.fillStyle = '#64748b';
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    'Pastikan nama bank, nomor rekening, dan atas nama sudah sesuai sebelum melakukan transfer.',
+    width / 2,
+    footerY
+  );
+  ctx.textAlign = 'left';
+
+  return canvas.toDataURL('image/png');
+}
+
+export function downloadAllAccountsSheetImage(accounts = [], opts = {}) {
+  const dataUrl = generateAllAccountsSheetDataUrl(accounts, opts);
+  const link = document.createElement('a');
+  link.href = dataUrl;
+  link.download = 'daftar-semua-rekening.png';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  return dataUrl;
+}

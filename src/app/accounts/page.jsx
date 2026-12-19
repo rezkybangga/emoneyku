@@ -38,7 +38,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   buildAccountCardFilename,
   downloadAccountCardImage,
+  downloadAllAccountsSheetImage,
   generateAccountCardDataUrl,
+  generateAllAccountsSheetDataUrl,
 } from '@/lib/accountCardImage';
 import { ACCOUNT_TYPE_LABELS, COLOR_SWATCHES, cn } from '@/lib/utils';
 
@@ -88,6 +90,11 @@ export default function AccountsPage() {
   const [cardAccount, setCardAccount] = useState(null);
   const [cardImageUrl, setCardImageUrl] = useState(null);
   const [copiedNum, setCopiedNum] = useState(false);
+
+  // Modal pratinjau & unduh Semua Rekening sekaligus (1 IMG)
+  const [allSheetOpen, setAllSheetOpen] = useState(false);
+  const [allSheetUrl, setAllSheetUrl] = useState(null);
+  const [allSheetCount, setAllSheetCount] = useState(0);
 
   const loadData = useCallback(async () => {
     try {
@@ -152,6 +159,32 @@ export default function AccountsPage() {
   const handleQuickDownloadCard = (acc) => {
     downloadAccountCardImage(acc);
     setFlash({ success: `Kartu info rekening '${acc.name}' berhasil diunduh (PNG).` });
+  };
+
+  const getAccountsForSheet = () => {
+    const active = accounts.filter((a) => a.is_active);
+    return active.length > 0 ? active : accounts;
+  };
+
+  const openAllAccountsSheet = () => {
+    const targetList = getAccountsForSheet();
+    if (!targetList.length) return;
+    setAllSheetCount(targetList.length);
+    setAllSheetUrl(
+      generateAllAccountsSheetDataUrl(targetList, {
+        ownerName: user?.name || '',
+      })
+    );
+    setAllSheetOpen(true);
+  };
+
+  const handleQuickDownloadAllSheet = () => {
+    const targetList = getAccountsForSheet();
+    if (!targetList.length) return;
+    downloadAllAccountsSheetImage(targetList, { ownerName: user?.name || '' });
+    setFlash({
+      success: `Gambar daftar semua rekening (${targetList.length} rekening) berhasil diunduh (PNG).`,
+    });
   };
 
   const handleCopyAccountNumber = async () => {
@@ -227,10 +260,18 @@ export default function AccountsPage() {
       title="Saldo & Rekening"
       subtitle="Masukkan rekening bank, e-wallet, atau tunai dan pantau saldo real-time"
       actions={
-        <Button size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          <span>Tambah Rekening</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          {accounts.length > 0 && (
+            <Button size="sm" variant="outline" onClick={openAllAccountsSheet}>
+              <Download className="h-4 w-4" />
+              <span className="hidden sm:inline">Semua Rekening (IMG)</span>
+            </Button>
+          )}
+          <Button size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            <span>Tambah Rekening</span>
+          </Button>
+        </div>
       }
     >
       <Card className="border-emerald-200/80 bg-gradient-to-r from-emerald-600 to-teal-700 text-white">
@@ -243,14 +284,27 @@ export default function AccountsPage() {
               <MoneyText amount={totalBalance} />
             </p>
           </div>
-          <Button
-            variant="secondary"
-            className="bg-white text-emerald-800 hover:bg-emerald-50 self-start sm:self-auto"
-            onClick={openCreate}
-          >
-            <Plus className="h-4 w-4" />
-            <span>Masukkan Rekening Baru</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {accounts.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                onClick={openAllAccountsSheet}
+              >
+                <ImageIcon className="h-4 w-4" />
+                <span>Unduh Semua (1 IMG)</span>
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              className="bg-white text-emerald-800 hover:bg-emerald-50"
+              onClick={openCreate}
+            >
+              <Plus className="h-4 w-4" />
+              <span>Masukkan Rekening Baru</span>
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
@@ -566,6 +620,43 @@ export default function AccountsPage() {
               </Button>
             )}
             <Button type="button" variant="outline" onClick={() => setCardPreviewOpen(false)}>
+              Tutup
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Pratinjau & Unduh Semua Rekening Sekaligus (1 IMG / PNG) */}
+      <Dialog open={allSheetOpen} onOpenChange={setAllSheetOpen}>
+        <DialogContent className="w-[95vw] max-w-3xl max-h-[92vh] flex flex-col p-4 sm:p-6">
+          <DialogHeader className="shrink-0">
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <span>Daftar Semua Rekening ({allSheetCount} Rekening • 1 IMG)</span>
+            </DialogTitle>
+            <DialogDescription>
+              Seluruh rekening aktif digabung rapi ke dalam 1 gambar PNG lengkap dengan nama bank, nomor rekening, dan atas nama (tanpa saldo).
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-auto rounded-2xl border bg-muted/40 p-2 sm:p-3">
+            {allSheetUrl && (
+              <img
+                src={allSheetUrl}
+                alt="Daftar Semua Rekening"
+                className="w-full h-auto rounded-xl shadow-md"
+              />
+            )}
+          </div>
+
+          <DialogFooter className="shrink-0 gap-2 sm:gap-2">
+            {allSheetUrl && (
+              <Button type="button" onClick={handleQuickDownloadAllSheet}>
+                <Download className="h-4 w-4" />
+                <span>Unduh Semua Rekening (PNG)</span>
+              </Button>
+            )}
+            <Button type="button" variant="outline" onClick={() => setAllSheetOpen(false)}>
               Tutup
             </Button>
           </DialogFooter>
