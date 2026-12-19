@@ -45,6 +45,7 @@ export async function GET() {
     const [logRows] = await pool.execute(
       `SELECT l.id, l.vehicle_id, l.service_name, l.service_date, l.odometer, l.workshop, l.cost, l.notes,
               (l.receipt_image IS NOT NULL AND l.receipt_image <> '') AS has_receipt,
+              l.transaction_id,
               l.created_at,
               v.name AS vehicle_name, v.category AS vehicle_category, v.plate_number AS vehicle_plate
        FROM vehicle_service_logs l
@@ -83,6 +84,7 @@ export async function GET() {
       odometer: l.odometer !== null ? Number(l.odometer) : null,
       cost: Number(l.cost || 0),
       has_receipt: Boolean(l.has_receipt),
+      transaction_id: l.transaction_id ? Number(l.transaction_id) : null,
     }));
 
     const servicePlans = planRows.map((p) => ({

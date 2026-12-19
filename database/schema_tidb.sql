@@ -149,6 +149,7 @@ CREATE TABLE IF NOT EXISTS vehicle_service_logs (
     cost DECIMAL(15,2) NOT NULL DEFAULT 0.00,
     notes TEXT NULL,
     receipt_image MEDIUMTEXT NULL,
+    transaction_id BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_vsl_user_vehicle (user_id, vehicle_id),

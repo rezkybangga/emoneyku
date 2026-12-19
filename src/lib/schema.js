@@ -74,6 +74,7 @@ export async function ensureExtendedSchema(pool) {
         cost DECIMAL(15,2) NOT NULL DEFAULT 0.00,
         notes TEXT NULL,
         receipt_image MEDIUMTEXT NULL,
+        transaction_id BIGINT UNSIGNED NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_vsl_user_vehicle (user_id, vehicle_id),
@@ -165,6 +166,9 @@ export async function ensureExtendedSchema(pool) {
     const existingVslCols = new Set(vslCols.map((c) => String(c.COLUMN_NAME).toLowerCase()));
     if (!existingVslCols.has('receipt_image')) {
       await pool.execute('ALTER TABLE vehicle_service_logs ADD COLUMN receipt_image MEDIUMTEXT NULL AFTER notes');
+    }
+    if (!existingVslCols.has('transaction_id')) {
+      await pool.execute('ALTER TABLE vehicle_service_logs ADD COLUMN transaction_id BIGINT UNSIGNED NULL AFTER receipt_image');
     }
 
     const [accCols] = await pool.execute(

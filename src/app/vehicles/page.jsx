@@ -95,6 +95,8 @@ export default function VehiclesPage() {
   const [vehicles, setVehicles] = useState([]);
   const [serviceLogs, setServiceLogs] = useState([]);
   const [servicePlans, setServicePlans] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [expenseCategories, setExpenseCategories] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [flash, setFlash] = useState({});
@@ -131,6 +133,9 @@ export default function VehiclesPage() {
   const [lReceipt, setLReceipt] = useState(null);
   const [lReceiptModified, setLReceiptModified] = useState(false);
   const [lReceiptLoading, setLReceiptLoading] = useState(false);
+  const [lSyncCash, setLSyncCash] = useState(false);
+  const [lAccountId, setLAccountId] = useState('');
+  const [lCategoryId, setLCategoryId] = useState('');
   const [lSubmitting, setLSubmitting] = useState(false);
   const [lError, setLError] = useState('');
 
@@ -157,6 +162,9 @@ export default function VehiclesPage() {
   const [cWorkshop, setCWorkshop] = useState('');
   const [cNotes, setCNotes] = useState('');
   const [cReceipt, setCReceipt] = useState(null);
+  const [cSyncCash, setCSyncCash] = useState(false);
+  const [cAccountId, setCAccountId] = useState('');
+  const [cCategoryId, setCCategoryId] = useState('');
   const [cSubmitting, setCSubmitting] = useState(false);
   const [cError, setCError] = useState('');
 
@@ -172,9 +180,11 @@ export default function VehiclesPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [meRes, vRes] = await Promise.all([
+      const [meRes, vRes, accRes, catRes] = await Promise.all([
         fetch('/api/auth/me', { cache: 'no-store' }),
         fetch('/api/vehicles', { cache: 'no-store' }),
+        fetch('/api/accounts', { cache: 'no-store' }),
+        fetch('/api/categories', { cache: 'no-store' }),
       ]);
       if (meRes.status === 401 || vRes.status === 401) {
         router.push('/login');
@@ -182,15 +192,27 @@ export default function VehiclesPage() {
       }
       const meJson = await meRes.json();
       const vJson = await vRes.json();
+      const accJson = accRes.ok ? await accRes.json() : { accounts: [] };
+      const catJson = catRes.ok ? await catRes.json() : { categories: [] };
       setUser(meJson.user);
       setVehicles(vJson.vehicles || []);
       setServiceLogs(vJson.serviceLogs || []);
       setServicePlans(vJson.servicePlans || []);
+      setAccounts((accJson.accounts || []).filter((a) => a.is_active));
+      setExpenseCategories((catJson.categories || []).filter((c) => c.type === 'expense'));
       setSummary(vJson.summary || null);
     } finally {
       setLoading(false);
     }
   }, [router]);
+
+  const getDefaultAccountId = () => (accounts[0] ? String(accounts[0].id) : '');
+  const getDefaultCategoryId = () => {
+    const transport = expenseCategories.find((c) =>
+      String(c.name || '').toLowerCase().includes('transport')
+    );
+    return transport ? String(transport.id) : expenseCategories[0] ? String(expenseCategories[0].id) : '';
+  };
 
   useEffect(() => {
     loadData();
@@ -340,6 +362,9 @@ export default function VehiclesPage() {
     setLReceipt(null);
     setLReceiptModified(false);
     setLReceiptLoading(false);
+    setLSyncCash(false);
+    setLAccountId(getDefaultAccountId());
+    setLCategoryId(getDefaultCategoryId());
     setLogDialogOpen(true);
   };
 
@@ -389,6 +414,11 @@ export default function VehiclesPage() {
       };
       if (!editingLog || lReceiptModified) {
         payload.receipt_image = lReceipt;
+      }
+      if (!editingLog && lSyncCash) {
+        payload.sync_to_transaction = true;
+        payload.account_id = lAccountId ? Number(lAccountId) : null;
+        payload.category_id = lCategoryId ? Number(lCategoryId) : null;
       }
       const res = await fetch(url, {
         method,
@@ -515,6 +545,9 @@ export default function VehiclesPage() {
     setCWorkshop('');
     setCNotes(plan.notes || '');
     setCReceipt(null);
+    setCSyncCash(false);
+    setCAccountId(getDefaultAccountId());
+    setCCategoryId(getDefaultCategoryId());
     setCompleteDialogOpen(true);
   };
 
@@ -535,6 +568,9 @@ export default function VehiclesPage() {
           workshop: cWorkshop,
           notes: cNotes,
           receipt_image: cReceipt,
+          sync_to_transaction: cSyncCash,
+          account_id: cSyncCash && cAccountId ? Number(cAccountId) : null,
+          category_id: cSyncCash && cCategoryId ? Number(cCategoryId) : null,
         }),
       });
       const json = await res.json();
@@ -1001,6 +1037,11 @@ export default function VehiclesPage() {
                               <span className="text-xs text-muted-foreground">
                                 • {formatDateID(log.service_date)}
                               </span>
+                              {log.transaction_id && (
+                                <Badge variant="success" className="text-[10px]">
+                                  Tercatat di Arus Kas
+                                </Badge>
+                              )}
                             </div>
                             <p className="text-sm font-bold text-foreground">{log.service_name}</p>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -1481,6 +1522,65 @@ export default function VehiclesPage() {
               onError={setLError}
             />
 
+            {!editingLog && (
+              <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20 p-3.5 space-y-3">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-600"
+                    checked={lSyncCash}
+                    onChange={(e) => setLSyncCash(e.target.checked)}
+                    disabled={accounts.length === 0}
+                  />
+                  <div className="space-y-0.5">
+                    <span className="block text-xs font-semibold text-foreground">
+                      Potong saldo rekening otomatis (catat ke Arus Kas)
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {accounts.length === 0
+                        ? 'Tambahkan rekening aktif terlebih dahulu di menu Saldo & Rekening.'
+                        : 'Biaya servis dan foto nota otomatis masuk ke Catat Keluar Masuk tanpa input 2 kali.'}
+                    </span>
+                  </div>
+                </label>
+
+                {lSyncCash && accounts.length > 0 && (
+                  <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Rekening Sumber *</Label>
+                      <Select value={lAccountId} onValueChange={setLAccountId}>
+                        <SelectTrigger className="h-9 bg-background">
+                          <SelectValue placeholder="Pilih rekening" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {accounts.map((acc) => (
+                            <SelectItem key={acc.id} value={String(acc.id)}>
+                              {acc.name} ({formatIDR(acc.balance)})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Kategori Pengeluaran</Label>
+                      <Select value={lCategoryId} onValueChange={setLCategoryId}>
+                        <SelectTrigger className="h-9 bg-background">
+                          <SelectValue placeholder="Pilih kategori" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {expenseCategories.map((cat) => (
+                            <SelectItem key={cat.id} value={String(cat.id)}>
+                              {cat.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setLogDialogOpen(false)}>
                 Batal
@@ -1721,6 +1821,63 @@ export default function VehiclesPage() {
               onChange={setCReceipt}
               onError={setCError}
             />
+
+            <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20 p-3.5 space-y-3">
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-600"
+                  checked={cSyncCash}
+                  onChange={(e) => setCSyncCash(e.target.checked)}
+                  disabled={accounts.length === 0}
+                />
+                <div className="space-y-0.5">
+                  <span className="block text-xs font-semibold text-foreground">
+                    Potong saldo rekening otomatis (catat ke Arus Kas)
+                  </span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {accounts.length === 0
+                      ? 'Tambahkan rekening aktif terlebih dahulu di menu Saldo & Rekening.'
+                      : 'Biaya aktual dan foto nota otomatis masuk ke Catat Keluar Masuk.'}
+                  </span>
+                </div>
+              </label>
+
+              {cSyncCash && accounts.length > 0 && (
+                <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Rekening Sumber *</Label>
+                    <Select value={cAccountId} onValueChange={setCAccountId}>
+                      <SelectTrigger className="h-9 bg-background">
+                        <SelectValue placeholder="Pilih rekening" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {accounts.map((acc) => (
+                          <SelectItem key={acc.id} value={String(acc.id)}>
+                            {acc.name} ({formatIDR(acc.balance)})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Kategori Pengeluaran</Label>
+                    <Select value={cCategoryId} onValueChange={setCCategoryId}>
+                      <SelectTrigger className="h-9 bg-background">
+                        <SelectValue placeholder="Pilih kategori" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {expenseCategories.map((cat) => (
+                          <SelectItem key={cat.id} value={String(cat.id)}>
+                            {cat.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <DialogFooter>
               <Button
